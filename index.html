@@ -4,8 +4,26 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Explainable Satellite Change Detection | College Mini Project</title>
-  <meta name="description" content="An award-style immersive interactive showcase for Explainable Satellite Change Detection in Disaster & Infrastructure Monitoring using Siamese Deep Vision and Grad-CAM." />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='40' fill='%233b4cff'/></svg>" />
+  <meta name="description" content="An award-style immersive WebGL showcase for Explainable Satellite Change Detection in Disaster & Infrastructure Monitoring using deep Siamese neural networks and Grad-CAM interpretability." />
+
+  <!-- Open Graph Meta Tags -->
+  <meta property="og:title" content="Explainable Satellite Change Detection | College Mini Project" />
+  <meta property="og:description" content="Bi-temporal satellite image change detection powered by deep Siamese neural networks and Grad-CAM interpretability." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 630' fill='%230c0d10'><rect width='1200' height='630'/><circle cx='600' cy='315' r='180' fill='%233b4cff'/><text x='600' y='330' font-family='sans-serif' font-size='42' font-weight='bold' fill='%23ffffff' text-anchor='middle'>SAT-CHANGE // EXPLAIN</text></svg>" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Explainable Satellite Change Detection" />
+  <meta name="twitter:description" content="Bi-temporal satellite image change detection with Grad-CAM neural attention." />
+  <meta name="theme-color" content="#f2f1ee" />
+
+  <!-- SVG Favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='42' fill='%233b4cff'/><circle cx='50' cy='50' r='20' fill='%23f2f1ee'/></svg>" />
+
+  <!-- Google Fonts: Plus Jakarta Sans (Stylish, Neat Modern Grotesque) & Space Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+
   <link rel="stylesheet" href="./src/styles/main.css" />
 </head>
 <body>
@@ -41,20 +59,20 @@
   <!-- Fixed Persistent 3D Canvas Layer -->
   <div id="webgl-container" aria-hidden="true"></div>
 
-  <!-- Floating Pipeline Preview Image for Step Hover -->
+  <!-- Floating Pipeline Preview Image (Isolated to row hover) -->
   <div class="pipeline-preview" aria-hidden="true">
     <img src="" alt="Pipeline Preview" class="pipeline-preview__img" />
   </div>
 
   <!-- Global Header Navigation -->
   <header class="site-header">
-    <a href="#" class="site-logo" data-magnetic aria-label="Explainable Satellite Change Detection Home">
+    <a href="#" class="site-logo" data-magnetic aria-label="Explainable Satellite Change Detection Home (Scroll to Top)">
       <span class="site-logo__dot"></span>
       <span>SAT-CHANGE // EXPLAIN</span>
     </a>
 
     <div class="header-actions">
-      <!-- Sound toggle (UI only) -->
+      <!-- Web Audio ambient sound toggle -->
       <button class="sound-toggle" data-magnetic aria-pressed="false" aria-label="Toggle ambient sound">
         <div class="sound-bars" aria-hidden="true">
           <span class="sound-bar"></span>
@@ -70,7 +88,7 @@
           <span class="menu-toggle__line"></span>
           <span class="menu-toggle__line"></span>
         </div>
-        <span>MENU</span>
+        <span class="menu-toggle__label">MENU</span>
       </button>
     </div>
   </header>
@@ -86,7 +104,7 @@
       <div class="menu-nav__item">
         <a href="#hero" class="menu-nav__link">
           <span class="nav-index">01</span>
-          <span>Overview</span>
+          <span>Home</span>
         </a>
       </div>
       <div class="menu-nav__item">
@@ -98,7 +116,7 @@
       <div class="menu-nav__item">
         <a href="#stage" class="menu-nav__link">
           <span class="nav-index">03</span>
-          <span>Detection & Grad-CAM</span>
+          <span>Analysis</span>
         </a>
       </div>
       <div class="menu-nav__item">
@@ -110,19 +128,19 @@
       <div class="menu-nav__item">
         <a href="#metrics" class="menu-nav__link">
           <span class="nav-index">05</span>
-          <span>Metrics</span>
+          <span>Benchmarks</span>
         </a>
       </div>
       <div class="menu-nav__item">
         <a href="#use-cases" class="menu-nav__link">
           <span class="nav-index">06</span>
-          <span>Use Cases</span>
+          <span>Scenarios</span>
         </a>
       </div>
       <div class="menu-nav__item">
         <a href="#team" class="menu-nav__link">
           <span class="nav-index">07</span>
-          <span>Team & Guide</span>
+          <span>Team</span>
         </a>
       </div>
       <div class="menu-nav__item">
@@ -156,25 +174,26 @@
         </h1>
 
         <div class="hero-bottom">
-          <div style="max-width: 520px;">
+          <!-- Hero lead wrapper with soft off-white gradient backdrop -->
+          <div class="hero-lead-wrapper">
             <p class="body-lead">
               Bi-temporal satellite image change detection powered by deep Siamese neural networks, paired with Grad-CAM gradient interpretability for high-stakes disaster response and critical infrastructure monitoring.
             </p>
-            <div style="margin-top: 2rem; display: flex; gap: 1rem; flex-wrap: wrap;">
-              <a href="#stage" class="pill-btn pill-btn--primary" data-magnetic>
+            <div style="margin-top: 1.75rem; display: flex; gap: 1rem; flex-wrap: wrap;">
+              <button class="pill-btn pill-btn--primary hero-launch-btn" data-magnetic>
                 <span>LAUNCH INTERACTIVE DEMO</span>
                 <span aria-hidden="true">&darr;</span>
-              </a>
-              <a href="#pipeline" class="pill-btn pill-btn--ghost" data-magnetic>
+              </button>
+              <button class="pill-btn pill-btn--ghost hero-pipeline-btn" data-magnetic>
                 <span>EXPLORE PIPELINE</span>
-              </a>
+              </button>
             </div>
           </div>
 
-          <div class="scroll-cue">
+          <button class="scroll-cue" aria-label="Scroll down to explore intro statement">
             <span class="scroll-cue__arrow" aria-hidden="true">&darr;</span>
             <span>SCROLL TO EXPLORE ORBITAL ANALYSIS</span>
-          </div>
+          </button>
         </div>
       </div>
     </section>
@@ -185,27 +204,65 @@
         <div class="intro-grid">
           <div>
             <span class="micro-label" style="margin-bottom: 2rem;">THE INTERPRETABILITY PROBLEM</span>
-            <p class="intro-statement" id="reveal-text">
-              Satellite telemetry captures the surface of our planet in real time. But when catastrophic disasters strike, identifying what changed is only half the battle. First responders, emergency planners, and civil engineers cannot rely on black-box predictions. They need to understand exactly which features guided the neural network, verify the boundaries with confidence, and make informed life-saving decisions under uncertainty.
-            </p>
+            <!-- Intro paragraph box with subtle off-white blur backdrop -->
+            <div class="intro-text-box">
+              <p class="intro-statement" id="reveal-text">
+                Satellite telemetry captures the surface of our planet in real time. But when catastrophic disasters strike, identifying what changed is only half the battle. First responders, emergency planners, and civil engineers cannot rely on black-box predictions. They need to understand exactly which features guided the neural network, verify the boundaries with confidence, and make informed life-saving decisions under uncertainty.
+              </p>
+            </div>
           </div>
 
           <div class="intro-footnote">
-            <div class="footnote-item">
-              <span class="micro-label">01 // DUAL-TEMPORAL FUSION</span>
-              <p class="body-lead" style="font-size: 0.95rem; margin-top: 0.75rem;">
+            <!-- Feature Card 01 -->
+            <div class="feature-card" tabindex="0">
+              <span class="feature-card__line" aria-hidden="true"></span>
+              <span class="feature-card__index" aria-hidden="true">01</span>
+              <div class="feature-card__glow" aria-hidden="true"></div>
+              <div class="feature-card__header">
+                <svg class="feature-card__icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="2" width="13" height="13" rx="2"></rect>
+                  <path d="M9 15v5a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-5"></path>
+                </svg>
+                <span class="micro-label">DUAL-TEMPORAL FUSION</span>
+              </div>
+              <p class="feature-card__text">
                 Aligning bi-temporal optical acquisitions with sub-pixel coregistration before extracting difference embeddings.
               </p>
             </div>
-            <div class="footnote-item">
-              <span class="micro-label">02 // GRAD-CAM SALIENCE</span>
-              <p class="body-lead" style="font-size: 0.95rem; margin-top: 0.75rem;">
+
+            <!-- Feature Card 02 -->
+            <div class="feature-card" tabindex="0">
+              <span class="feature-card__line" aria-hidden="true"></span>
+              <span class="feature-card__index" aria-hidden="true">02</span>
+              <div class="feature-card__glow" aria-hidden="true"></div>
+              <div class="feature-card__header">
+                <svg class="feature-card__icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9"></circle>
+                  <circle cx="12" cy="12" r="5" stroke-dasharray="2 2"></circle>
+                  <circle cx="12" cy="12" r="2" fill="currentColor"></circle>
+                  <path d="M12 3v2m0 14v2m9-9h-2M5 12H3"></path>
+                </svg>
+                <span class="micro-label">GRAD-CAM SALIENCE</span>
+              </div>
+              <p class="feature-card__text">
                 Backpropagating gradients from the change logits to highlight neural influence maps across damaged infrastructure.
               </p>
             </div>
-            <div class="footnote-item">
-              <span class="micro-label">03 // HUMAN-IN-THE-LOOP</span>
-              <p class="body-lead" style="font-size: 0.95rem; margin-top: 0.75rem;">
+
+            <!-- Feature Card 03 -->
+            <div class="feature-card" tabindex="0">
+              <span class="feature-card__line" aria-hidden="true"></span>
+              <span class="feature-card__index" aria-hidden="true">03</span>
+              <div class="feature-card__glow" aria-hidden="true"></div>
+              <div class="feature-card__header">
+                <svg class="feature-card__icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path>
+                  <circle cx="12" cy="12" r="3.5"></circle>
+                  <circle cx="12" cy="12" r="1.2" fill="currentColor"></circle>
+                </svg>
+                <span class="micro-label">HUMAN-IN-THE-LOOP</span>
+              </div>
+              <p class="feature-card__text">
                 Delivering actionable intelligence rather than unverified machine outputs to domain analysts in the field.
               </p>
             </div>
@@ -216,27 +273,30 @@
 
     <!-- SECTION 3 & 4: BEFORE / AFTER & EXPLAINABILITY (PINNED STAGE) -->
     <section id="stage" class="section stage-section">
-      <div class="section-inner">
+      <div class="stage-pinned-wrapper">
         <div class="stage-header">
           <div>
             <span class="micro-label micro-label--accent">INTERACTIVE ANALYTICS STAGE</span>
             <h2 class="title-large" style="margin-top: 0.5rem;">Bi-Temporal Change & Neural Attention</h2>
           </div>
 
-          <!-- Mode Switcher -->
-          <div class="mode-switcher" role="group" aria-label="Satellite Visualization Modes">
-            <button class="mode-btn mode-btn--active" data-mode="0" data-magnetic>TEMPORAL SPLIT</button>
-            <button class="mode-btn" data-mode="1" data-magnetic>CHANGE MASK</button>
-            <button class="mode-btn" data-mode="2" data-magnetic>GRAD-CAM HEATMAP</button>
-            <button class="mode-btn" data-mode="3" data-magnetic>HYBRID OVERLAY</button>
+          <!-- Mode Switcher Tabs -->
+          <div class="mode-switcher" role="tablist" aria-label="Satellite Visualization Modes">
+            <button class="mode-btn mode-btn--active" data-mode="0" data-magnetic role="tab" aria-selected="true">TEMPORAL SPLIT</button>
+            <button class="mode-btn" data-mode="1" data-magnetic role="tab" aria-selected="false">CHANGE MASK</button>
+            <button class="mode-btn" data-mode="2" data-magnetic role="tab" aria-selected="false">GRAD-CAM HEATMAP</button>
+            <button class="mode-btn" data-mode="3" data-magnetic role="tab" aria-selected="false">HYBRID OVERLAY</button>
           </div>
         </div>
 
-        <!-- Draggable Comparison Viewport -->
+        <!-- Draggable Comparison Viewport with Opaque Background & Internal Analytics Canvas -->
         <div class="compare-viewport" data-cursor="DRAG">
+          <!-- Dedicated Analytics WebGL Canvas (100% full opacity, above terrain) -->
+          <canvas id="analytics-canvas" class="analytics-canvas" aria-label="Satellite change detection visualization"></canvas>
+
           <div class="compare-slider">
             <div class="compare-slider__line" aria-hidden="true"></div>
-            <div class="compare-slider__handle" role="slider" aria-label="Split position slider" tabindex="0">
+            <div class="compare-slider__handle" role="slider" aria-label="Temporal split slider" tabindex="0" data-cursor="DRAG">
               <div class="handle-icon" aria-hidden="true">
                 <span>&larr;</span>
                 <span>&rarr;</span>
@@ -247,13 +307,41 @@
           <!-- Viewport HUD Overlay -->
           <div class="viewport-hud">
             <div class="viewport-hud__top">
-              <span class="hud-pill">T1: 2024-03-12 (BASELINE)</span>
+              <span class="hud-pill">T1: BASELINE</span>
               <span class="hud-pill compare-readout__value">T1 50% / T2 50%</span>
-              <span class="hud-pill">T2: 2024-03-28 (POST-EVENT)</span>
+              <span class="hud-pill">T2: POST-EVENT</span>
             </div>
             <div style="display: flex; justify-content: space-between; align-items: flex-end;">
-              <span class="hud-pill">LAT: 36.7783° N | LON: 119.4179° W</span>
-              <span class="hud-pill" style="color: var(--accent-electric); border-color: var(--accent-electric);">[DEMO DATA // SYNTHETIC SATELLITE TILES]</span>
+              <span class="hud-pill hud-pill--desktop">LAT: 36.7783° N | LON: 119.4179° W</span>
+              <span class="hud-pill" style="color: var(--accent-electric); border-color: var(--accent-electric);">[DEMO DATA // SYNTHETIC TILES]</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Controls Bar: Play / Reset + Visual Legend -->
+        <div class="stage-controls-bar">
+          <div class="stage-actions">
+            <button class="pill-btn pill-btn--ghost pill-btn--small slider-play-btn" data-magnetic aria-label="Auto sweep comparison slider">
+              <span>PLAY SWEEP</span>
+              <span aria-hidden="true">&rarr;</span>
+            </button>
+            <button class="pill-btn pill-btn--ghost pill-btn--small slider-reset-btn" data-magnetic aria-label="Reset comparison slider to center">
+              <span>RESET [50%]</span>
+            </button>
+          </div>
+
+          <div class="stage-legend" aria-label="Feature map legend">
+            <div class="legend-item">
+              <span class="legend-dot legend-dot--changed" aria-hidden="true"></span>
+              <span>Changed Regions</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-dot legend-dot--unchanged" aria-hidden="true"></span>
+              <span>Unchanged Baseline</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-bar--attention" aria-hidden="true"></span>
+              <span>Model Attention Gradient</span>
             </div>
           </div>
         </div>
@@ -275,51 +363,148 @@
           <h2 class="title-large" style="margin-top: 0.5rem;">Five-Stage Explainable Pipeline</h2>
         </div>
 
-        <div class="pipeline-list">
-          <div class="pipeline-row" data-cursor="VIEW">
-            <span class="pipeline-row__num">01</span>
-            <h3 class="pipeline-row__title">Collect</h3>
-            <p class="pipeline-row__desc">
-              Acquisition of calibrated multi-spectral and optical bi-temporal satellite rasters from orbital constellations.
-            </p>
-            <span class="pipeline-row__arrow" aria-hidden="true">&rarr;</span>
+        <div class="pipeline-list" role="region" aria-label="Five stage methodology accordion">
+
+          <!-- Row 1 -->
+          <div class="pipeline-row pipeline-row--open" data-cursor="VIEW" tabindex="0" role="button" aria-expanded="true">
+            <div class="pipeline-row__summary">
+              <span class="pipeline-row__num">01</span>
+              <h3 class="pipeline-row__title">Collect</h3>
+              <p class="pipeline-row__lead">Calibrated multi-spectral and optical bi-temporal satellite rasters from orbital constellations.</p>
+              <span class="pipeline-row__arrow" aria-hidden="true">&rarr;</span>
+            </div>
+            <div class="pipeline-drawer">
+              <div class="pipeline-drawer__inner">
+                <div class="pipeline-drawer__content">
+                  <div class="pipeline-spec">
+                    <div class="pipeline-spec__label">INPUT SENSORS</div>
+                    <div class="pipeline-spec__val">High-Resolution Optical (0.5m GSD) & Sentinel-2 Multi-Spectral</div>
+                  </div>
+                  <div class="pipeline-spec">
+                    <div class="pipeline-spec__label">SPECTRAL BANDS</div>
+                    <div class="pipeline-spec__val">B2 (Blue), B3 (Green), B4 (Red), B8 (Near-Infrared / NIR)</div>
+                  </div>
+                  <div class="pipeline-spec">
+                    <div class="pipeline-spec__label">TEMPORAL WINDOW</div>
+                    <div class="pipeline-spec__val">T1: Pre-disaster archive baseline / T2: Rapid post-event acquisition</div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div class="pipeline-row" data-cursor="VIEW">
-            <span class="pipeline-row__num">02</span>
-            <h3 class="pipeline-row__title">Align</h3>
-            <p class="pipeline-row__desc">
-              Sub-pixel orthorectification, spatial co-registration, and illumination equalization between T1 and T2 pairs.
-            </p>
-            <span class="pipeline-row__arrow" aria-hidden="true">&rarr;</span>
+          <!-- Row 2 -->
+          <div class="pipeline-row" data-cursor="VIEW" tabindex="0" role="button" aria-expanded="false">
+            <div class="pipeline-row__summary">
+              <span class="pipeline-row__num">02</span>
+              <h3 class="pipeline-row__title">Align</h3>
+              <p class="pipeline-row__lead">Sub-pixel orthorectification, spatial co-registration, and radiometric equalization.</p>
+              <span class="pipeline-row__arrow" aria-hidden="true">&rarr;</span>
+            </div>
+            <div class="pipeline-drawer">
+              <div class="pipeline-drawer__inner">
+                <div class="pipeline-drawer__content">
+                  <div class="pipeline-spec">
+                    <div class="pipeline-spec__label">COREGISTRATION</div>
+                    <div class="pipeline-spec__val">SIFT / SuperPoint tie-point extraction with RANSAC homography estimation</div>
+                  </div>
+                  <div class="pipeline-spec">
+                    <div class="pipeline-spec__label">SPATIAL ERROR</div>
+                    <div class="pipeline-spec__val">Sub-pixel root-mean-square alignment error &lt; 0.3 pixels</div>
+                  </div>
+                  <div class="pipeline-spec">
+                    <div class="pipeline-spec__label">ILLUMINATION EQUALIZATION</div>
+                    <div class="pipeline-spec__val">Histogram matching and solar angle radiometric normalization</div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div class="pipeline-row" data-cursor="VIEW">
-            <span class="pipeline-row__num">03</span>
-            <h3 class="pipeline-row__title">Detect</h3>
-            <p class="pipeline-row__desc">
-              Dual-branch Siamese neural backbone extracts deep hierarchical feature representations and cross-temporal distance vectors.
-            </p>
-            <span class="pipeline-row__arrow" aria-hidden="true">&rarr;</span>
+          <!-- Row 3 -->
+          <div class="pipeline-row" data-cursor="VIEW" tabindex="0" role="button" aria-expanded="false">
+            <div class="pipeline-row__summary">
+              <span class="pipeline-row__num">03</span>
+              <h3 class="pipeline-row__title">Detect</h3>
+              <p class="pipeline-row__lead">Dual-branch Siamese neural backbone extracts deep hierarchical feature difference embeddings.</p>
+              <span class="pipeline-row__arrow" aria-hidden="true">&rarr;</span>
+            </div>
+            <div class="pipeline-drawer">
+              <div class="pipeline-drawer__inner">
+                <div class="pipeline-drawer__content">
+                  <div class="pipeline-spec">
+                    <div class="pipeline-spec__label">NEURAL BACKBONE</div>
+                    <div class="pipeline-spec__val">Dual Siamese ResNet-50 with shared convolutional weights</div>
+                  </div>
+                  <div class="pipeline-spec">
+                    <div class="pipeline-spec__label">DISTANCE EMBEDDING</div>
+                    <div class="pipeline-spec__val">Multi-scale Euclidean feature subtraction with channel attention</div>
+                  </div>
+                  <div class="pipeline-spec">
+                    <div class="pipeline-spec__label">LOSS FUNCTION</div>
+                    <div class="pipeline-spec__val">Binary Focal Loss + Dice Loss to handle extreme class imbalance</div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div class="pipeline-row" data-cursor="VIEW">
-            <span class="pipeline-row__num">04</span>
-            <h3 class="pipeline-row__title">Explain</h3>
-            <p class="pipeline-row__desc">
-              Grad-CAM computes gradients at bottleneck convolutional layers to produce class-discriminative activation heatmaps.
-            </p>
-            <span class="pipeline-row__arrow" aria-hidden="true">&rarr;</span>
+          <!-- Row 4 -->
+          <div class="pipeline-row" data-cursor="VIEW" tabindex="0" role="button" aria-expanded="false">
+            <div class="pipeline-row__summary">
+              <span class="pipeline-row__num">04</span>
+              <h3 class="pipeline-row__title">Explain</h3>
+              <p class="pipeline-row__lead">Grad-CAM computes gradients at bottleneck layers to produce class-discriminative heatmaps.</p>
+              <span class="pipeline-row__arrow" aria-hidden="true">&rarr;</span>
+            </div>
+            <div class="pipeline-drawer">
+              <div class="pipeline-drawer__inner">
+                <div class="pipeline-drawer__content">
+                  <div class="pipeline-spec">
+                    <div class="pipeline-spec__label">GRADIENT BACKPROP</div>
+                    <div class="pipeline-spec__val">Target score gradients backpropagated to bottleneck feature activations</div>
+                  </div>
+                  <div class="pipeline-spec">
+                    <div class="pipeline-spec__label">NEURAL SALIENCE</div>
+                    <div class="pipeline-spec__val">Global average pooling produces importance weights per channel</div>
+                  </div>
+                  <div class="pipeline-spec">
+                    <div class="pipeline-spec__label">COLORMAP RENDERING</div>
+                    <div class="pipeline-spec__val">Turbo/Plasma false-color colormap overlaid on satellite raster</div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div class="pipeline-row" data-cursor="VIEW">
-            <span class="pipeline-row__num">05</span>
-            <h3 class="pipeline-row__title">Review</h3>
-            <p class="pipeline-row__desc">
-              Human-in-the-loop disaster assessment interface overlays confidence metrics for rapid emergency relief deployment.
-            </p>
-            <span class="pipeline-row__arrow" aria-hidden="true">&rarr;</span>
+          <!-- Row 5 -->
+          <div class="pipeline-row" data-cursor="VIEW" tabindex="0" role="button" aria-expanded="false">
+            <div class="pipeline-row__summary">
+              <span class="pipeline-row__num">05</span>
+              <h3 class="pipeline-row__title">Review</h3>
+              <p class="pipeline-row__lead">Human-in-the-loop disaster assessment interface overlays confidence metrics for relief teams.</p>
+              <span class="pipeline-row__arrow" aria-hidden="true">&rarr;</span>
+            </div>
+            <div class="pipeline-drawer">
+              <div class="pipeline-drawer__inner">
+                <div class="pipeline-drawer__content">
+                  <div class="pipeline-spec">
+                    <div class="pipeline-spec__label">ANALYST HUD</div>
+                    <div class="pipeline-spec__val">Interactive polygon inspection with decision uncertainty bounds</div>
+                  </div>
+                  <div class="pipeline-spec">
+                    <div class="pipeline-spec__label">EXPORT FORMATS</div>
+                    <div class="pipeline-spec__val">GeoJSON vector boundaries, GeoTIFF masks, and PDF damage reports</div>
+                  </div>
+                  <div class="pipeline-spec">
+                    <div class="pipeline-spec__label">EMERGENCY DISPATCH</div>
+                    <div class="pipeline-spec__val">Integrated dispatch pipeline for first responders and relief logistics</div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
+
         </div>
       </div>
     </section>
@@ -327,7 +512,7 @@
     <!-- SECTION 6: METRICS -->
     <section id="metrics" class="section metrics-section">
       <div class="section-inner">
-        <div style="margin-bottom: 2rem;">
+        <div class="metrics-header">
           <span class="micro-label">MODEL BENCHMARKS & EVALUATION</span>
           <h2 class="title-large" style="margin-top: 0.5rem;">Target Performance Metrics</h2>
         </div>
@@ -394,7 +579,7 @@
         <div class="carousel-wrapper" data-cursor="DRAG">
           <div class="carousel-track">
             <!-- Card 1 -->
-            <div class="carousel-card">
+            <div class="carousel-card" tabindex="0">
               <div class="carousel-card__media">
                 <img src="" alt="Building change detection" class="carousel-card__img" />
               </div>
@@ -402,13 +587,13 @@
                 <span class="micro-label" style="color: #ff4338;">STRUCTURAL ASSESSMENT</span>
                 <h3 class="carousel-card__title">Building Damage</h3>
                 <p class="carousel-card__text">
-                  Automated damage grading of residential and commercial structures following seismic events, combat zones, or severe storm landfalls.
+                  Automated damage grading of residential and commercial structures following seismic events, combat zones, or severe storm landfalls. Click to view detailed analysis.
                 </p>
               </div>
             </div>
 
             <!-- Card 2 -->
-            <div class="carousel-card">
+            <div class="carousel-card" tabindex="0">
               <div class="carousel-card__media">
                 <img src="" alt="Flood mapping" class="carousel-card__img" />
               </div>
@@ -416,13 +601,13 @@
                 <span class="micro-label" style="color: #00c8ff;">HYDROLOGICAL EVENT</span>
                 <h3 class="carousel-card__title">Flood Mapping</h3>
                 <p class="carousel-card__text">
-                  Rapid delineation of inundation boundaries across floodplains, agricultural basins, and submerged transit arteries to guide rescue logistics.
+                  Rapid delineation of inundation boundaries across floodplains, agricultural basins, and submerged transit arteries to guide rescue logistics. Click to view detailed analysis.
                 </p>
               </div>
             </div>
 
             <!-- Card 3 -->
-            <div class="carousel-card">
+            <div class="carousel-card" tabindex="0">
               <div class="carousel-card__media">
                 <img src="" alt="Infrastructure monitoring" class="carousel-card__img" />
               </div>
@@ -430,13 +615,13 @@
                 <span class="micro-label" style="color: #ffb300;">BRIDGES & TRANSIT</span>
                 <h3 class="carousel-card__title">Infrastructure Collapse</h3>
                 <p class="carousel-card__text">
-                  Detection of severed bridge spans, fractured highway segments, and damaged rail corridors to maintain open evacuation routes.
+                  Detection of severed bridge spans, fractured highway segments, and damaged rail corridors to maintain open evacuation routes. Click to view detailed analysis.
                 </p>
               </div>
             </div>
 
             <!-- Card 4 -->
-            <div class="carousel-card">
+            <div class="carousel-card" tabindex="0">
               <div class="carousel-card__media">
                 <img src="" alt="Landslide detection" class="carousel-card__img" />
               </div>
@@ -444,7 +629,7 @@
                 <span class="micro-label" style="color: #2cd97b;">GEOTECHNICAL HAZARD</span>
                 <h3 class="carousel-card__title">Landslide Debris Flow</h3>
                 <p class="carousel-card__text">
-                  Mapping slope failure scars and sediment displacement in mountainous sectors to prevent secondary damming of critical drainage basins.
+                  Mapping slope failure scars and sediment displacement in mountainous sectors to prevent secondary damming of critical drainage basins. Click to view detailed analysis.
                 </p>
               </div>
             </div>
@@ -495,7 +680,7 @@
         <div class="footer-cta">
           <span class="micro-label" style="color: var(--accent-electric); margin-bottom: 1.5rem;">ACADEMIC INQUIRIES & COLLABORATION</span>
           <h2 class="footer-title">Let's talk.</h2>
-          <a href="mailto:project-placeholder@college.edu" class="pill-btn pill-btn--primary" data-magnetic>
+          <a href="mailto:research-inquiry@satellite-change.edu?subject=Inquiry:%20Explainable%20Satellite%20Change%20Detection%20Research" class="pill-btn pill-btn--primary inquiry-btn" data-magnetic>
             <span>SEND AN INQUIRY</span>
             <span aria-hidden="true">&rarr;</span>
           </a>
@@ -505,33 +690,188 @@
           <div>
             <div class="contact-col__label">INSTITUTION</div>
             <div class="contact-col__val">Department of Computer Science & Engineering</div>
-            <div class="mono-readout" style="margin-top: 0.5rem;">College Mini Project Series</div>
+            <div class="mono-readout" style="margin-top: 0.5rem;">
+              <a href="#" class="contact-col__link" target="_blank" rel="noopener">College Mini Project Series &rarr;</a>
+            </div>
           </div>
 
           <div>
             <div class="contact-col__label">CORRESPONDENCE</div>
-            <div class="contact-col__val">project-placeholder@college.edu</div>
+            <div class="contact-col__val">
+              <a href="mailto:research-inquiry@satellite-change.edu?subject=Academic%20Inquiry" class="contact-col__link">research-inquiry@satellite-change.edu</a>
+            </div>
             <div class="mono-readout" style="margin-top: 0.5rem;">Open for academic peer review</div>
           </div>
 
           <div>
             <div class="contact-col__label">REPOSITORY</div>
-            <div class="contact-col__val">Satellite-Change-GradCAM</div>
-            <div class="mono-readout" style="margin-top: 0.5rem;">GitHub / Open Source (Demo)</div>
+            <div class="contact-col__val">
+              <a href="https://github.com" class="contact-col__link" target="_blank" rel="noopener">Satellite-Change-GradCAM &rarr;</a>
+            </div>
+            <div class="mono-readout" style="margin-top: 0.5rem;">GitHub / Open Source (Demo Data)</div>
           </div>
         </div>
 
         <div class="footer-bottom">
           <span>&copy; 2024–2025 EXPLAINABLE SATELLITE CHANGE DETECTION. ALL DEMO DATA CLEARLY MARKED.</span>
-          <a href="#hero" class="back-to-top" data-magnetic>
+          <button class="back-to-top" data-magnetic aria-label="Scroll back to top of page">
             <span>BACK TO TOP</span>
             <span aria-hidden="true">&uarr;</span>
-          </a>
+          </button>
         </div>
       </div>
     </footer>
 
   </main>
+
+  <!-- Use Case Details & Interactive Disaster Playground Modal -->
+  <div id="use-case-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-hidden="true" data-lenis-prevent="true">
+    <div class="modal-card" data-lenis-prevent="true">
+      <div class="modal-card__header">
+        <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+          <span class="micro-label modal-card__tag">STRUCTURAL ASSESSMENT</span>
+          <span class="modal-card__pill">[SYNTHETIC DEMO // INTERACTIVE PLAYGROUND]</span>
+        </div>
+        <button class="modal-card__close" aria-label="Close modal dialog">&times;</button>
+      </div>
+
+      <!-- View Selector Tabs -->
+      <div class="modal-viewer-tabs">
+        <div class="modal-mode-switch" role="tablist" aria-label="Interactive Analysis Views">
+          <button class="modal-mode-tab modal-mode-tab--active" data-view="split">SPLIT SLIDER (T1 ↔ T2)</button>
+          <button class="modal-mode-tab" data-view="t1">T1: PRE-DISASTER</button>
+          <button class="modal-mode-tab" data-view="t2">T2: POST-DISASTER</button>
+          <button class="modal-mode-tab" data-view="mask">AI CHANGE MASK</button>
+          <button class="modal-mode-tab" data-view="heatmap">GRAD-CAM HEATMAP</button>
+        </div>
+      </div>
+
+      <!-- Main Interactive Media Viewport with Wiper Slider -->
+      <div class="modal-card__media">
+        <!-- Interactive Wiper Slider Container -->
+        <div class="modal-wiper-container">
+          <img src="" alt="Post-disaster pass" class="modal-wiper__img-after" />
+          <div class="modal-wiper__clip">
+            <img src="" alt="Pre-disaster baseline" class="modal-wiper__img-before" />
+          </div>
+          <div class="modal-wiper__divider">
+            <div class="modal-wiper__handle" aria-label="Compare slider">
+              <span>&larr;</span><span>&rarr;</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Processing Laser Scanner HUD (visible during neural analysis simulation) -->
+        <div class="modal-scan-hud" style="display: none;">
+          <div class="modal-scan-laser"></div>
+          <div class="modal-scan-status">
+            <span class="scan-spinner"></span>
+            <span class="scan-text">COREGISTERING BI-TEMPORAL PASSES...</span>
+          </div>
+        </div>
+
+        <!-- Floating HUD Overlay -->
+        <div class="modal-media-hud">
+          <span class="hud-pill modal-hud-coords">LAT: 34.0522° N | LON: 118.2437° W</span>
+          <span class="hud-pill modal-hud-mode">MODE: TEMPORAL SPLIT</span>
+        </div>
+      </div>
+
+      <!-- Interactive Disaster Upload & Presets Dock -->
+      <div class="modal-upload-dock">
+        <div class="modal-upload-row">
+          <!-- Preset Selector -->
+          <div class="modal-presets-group">
+            <span class="micro-label" style="font-size: 0.68rem; margin-bottom: 0.4rem;">QUICK TEST PRESETS:</span>
+            <div class="modal-presets-buttons">
+              <!-- Dynamically populated buttons for presets -->
+            </div>
+          </div>
+
+          <!-- Dual Custom Upload Inputs -->
+          <div class="modal-upload-inputs">
+            <label class="modal-file-btn" for="modal-upload-t1">
+              <span class="upload-icon">↑</span>
+              <span class="upload-label" id="label-upload-t1">UPLOAD T1 (BEFORE)</span>
+              <input type="file" id="modal-upload-t1" accept="image/*" class="visually-hidden" />
+            </label>
+
+            <label class="modal-file-btn" for="modal-upload-t2">
+              <span class="upload-icon">↑</span>
+              <span class="upload-label" id="label-upload-t2">UPLOAD T2 (AFTER)</span>
+              <input type="file" id="modal-upload-t2" accept="image/*" class="visually-hidden" />
+            </label>
+
+            <button class="modal-run-analysis-btn">
+              <span>⚡ RUN PIPELINE</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-card__body">
+        <h3 class="modal-card__title">Scenario Title</h3>
+        <p class="modal-card__desc">Detailed operational description...</p>
+
+        <!-- Live Quantified Disaster Metrics Grid -->
+        <div class="modal-metrics-dashboard">
+          <h4 class="modal-dashboard-title">
+            <span class="dash-dot" aria-hidden="true"></span>
+            AI IMPACT ASSESSMENT & QUANTIFIED ANALYTICS
+          </h4>
+          <div class="modal-metrics-grid">
+            <!-- Dynamically populated stats cards -->
+          </div>
+        </div>
+
+        <!-- Two-column layout for Model Benefits & Limitations -->
+        <div class="modal-card__columns">
+          <div class="modal-col">
+            <h4 class="modal-col__heading">
+              <span class="modal-col__dot modal-col__dot--help" aria-hidden="true"></span>
+              HOW THE MODEL HELPS
+            </h4>
+            <ul class="modal-col__list modal-col__list--helps">
+              <!-- Dynamically populated -->
+            </ul>
+          </div>
+
+          <div class="modal-col">
+            <h4 class="modal-col__heading">
+              <span class="modal-col__dot modal-col__dot--limit" aria-hidden="true"></span>
+              OPERATIONAL LIMITATIONS
+            </h4>
+            <ul class="modal-col__list modal-col__list--limits">
+              <!-- Dynamically populated -->
+            </ul>
+          </div>
+        </div>
+
+        <!-- Export Actions & Academic Disclaimer -->
+        <div class="modal-card__footer">
+          <div class="modal-export-actions">
+            <button class="pill-btn pill-btn--primary pill-btn--small modal-export-geojson" data-magnetic>
+              <span>EXPORT GEOJSON MASK</span>
+              <span aria-hidden="true">&darr;</span>
+            </button>
+            <button class="pill-btn pill-btn--ghost pill-btn--small modal-export-report" data-magnetic>
+              <span>DOWNLOAD JSON REPORT</span>
+              <span aria-hidden="true">&darr;</span>
+            </button>
+          </div>
+          <span class="modal-card__badge">[SYNTHETIC DEMO DATA // ACADEMIC RESEARCH STUDY]</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-notification" class="toast-container" aria-live="polite">
+    <div class="toast">
+      <span class="toast__dot" aria-hidden="true"></span>
+      <span>Opening your email app...</span>
+    </div>
+  </div>
 
   <script type="module" src="./src/main.js"></script>
 </body>

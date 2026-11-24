@@ -1,7 +1,9 @@
 /**
- * Terrain Vertex & Fragment Shaders
- * Displaced 3D particle grid reacting to mouse parallax, elevation noise,
- * and radial cursor glow with electric blue (#3b4cff) accent.
+ * Hero 3D Terrain & Change-Scanning Shaders
+ * - Controlled by uTerrainOpacity per section
+ * - Soft, reduced intensity graphite dots with gentle luminance
+ * - Smaller, elegant constellation point-size that doesn't overpower headlines
+ * - Smooth scroll morphing and depth fog
  */
 
 export const terrainVertexShader = /* glsl */ `
@@ -9,6 +11,8 @@ export const terrainVertexShader = /* glsl */ `
   uniform vec2 uMouse;
   uniform float uMouseStrength;
   uniform float uScrollProgress;
+  uniform float uMorphProgress;
+  uniform float uTerrainOpacity;
   uniform float uPixelRatio;
 
   attribute float aRandom;
@@ -17,9 +21,11 @@ export const terrainVertexShader = /* glsl */ `
   varying vec3 vPosition;
   varying float vElevation;
   varying float vDistanceToMouse;
+  varying float vScanIntensity;
   varying float vAlpha;
+  varying float vDepth;
 
-  // Simplex-style 2D noise
+  // Simplex noise implementation
   vec3 permute(vec3 x) { return mod(((x*34.0)+1.0)*x, 289.0); }
   float snoise(vec2 v){
     const vec4 C = vec4(0.211324865405187, 0.366025403784439,
@@ -51,27 +57,43 @@ export const terrainVertexShader = /* glsl */ `
   void main() {
     vec3 pos = position;
 
-    // Multi-octave natural terrain displacement
+    // Subtle Earth-curvature dome effect across the hero tile
+    float distSq = dot(pos.xy, pos.xy);
+    float globeCurvature = -distSq * 0.075;
+
+    // Smooth topographical elevation
     float slowTime = uTime * 0.12;
-    float n1 = snoise(pos.xy * 0.35 + vec2(slowTime * 0.1, slowTime * 0.05));
-    float n2 = snoise(pos.xy * 0.8 - vec2(slowTime * 0.08, slowTime * 0.12)) * 0.5;
-    float n3 = snoise(pos.xy * 1.8 + vec2(0.0, slowTime * 0.15)) * 0.25;
+    float n1 = snoise(pos.xy * 0.28 + vec2(slowTime * 0.08, slowTime * 0.04));
+    float n2 = snoise(pos.xy * 0.68 - vec2(slowTime * 0.07, slowTime * 0.10)) * 0.50;
+    float n3 = snoise(pos.xy * 1.55 + vec2(0.0, slowTime * 0.14)) * 0.22;
     float elevation = (n1 + n2 + n3);
 
     // Mouse interaction in world space
-    vec2 mouseWorld = uMouse * vec2(4.5, 3.0);
+    vec2 mouseWorld = uMouse * vec2(4.2, 3.0);
     float distToMouse = length(pos.xy - mouseWorld);
     vDistanceToMouse = distToMouse;
 
-    // Smooth Gaussian lift and wave around cursor
-    float mouseLift = exp(-distToMouse * 1.2) * 0.9 * uMouseStrength;
-    float mouseWave = sin(distToMouse * 5.0 - uTime * 2.5) * exp(-distToMouse * 0.8) * 0.35 * uMouseStrength;
+    // Gentle Gaussian mouse elevation lift
+    float mouseLift = exp(-distToMouse * 1.1) * 1.2 * uMouseStrength;
+    float mouseWave = sin(distToMouse * 4.4 - uTime * 2.6) * exp(-distToMouse * 0.75) * 0.45 * uMouseStrength;
 
-    // Scroll morphing: flattens slightly and tilts with scroll
-    pos.z += (elevation * 0.75 + mouseLift + mouseWave) * (1.0 - uScrollProgress * 0.4);
+    // Scanning radar laser sweep
+    float scanPos = mod(uTime * 0.55, 11.0) - 5.5;
+    float distFromScan = pos.x - scanPos;
+    float scanLaser = exp(-abs(distFromScan) * 14.0);
+    float scanTrail = smoothstep(1.8, 0.0, distFromScan) * step(0.0, distFromScan);
+    float scanIntensity = clamp(scanLaser * 1.8 + scanTrail * 0.9, 0.0, 2.0);
+    vScanIntensity = scanIntensity;
 
-    // Subtle breathing displacement
-    pos.z += sin(uTime * 0.8 + pos.x * 2.0 + pos.y) * 0.08;
+    // Total displacement height
+    float totalDisp = elevation * 1.4 + globeCurvature + mouseLift + mouseWave + scanLaser * 0.25;
+
+    // Morphing on scroll
+    float morphFactor = clamp(uMorphProgress, 0.0, 1.0);
+    pos.z += mix(totalDisp, 0.0, morphFactor);
+
+    // Subtle gentle organic breathing
+    pos.z += sin(uTime * 0.85 + pos.x * 2.0 + pos.y * 1.6) * 0.07 * (1.0 - morphFactor);
 
     vElevation = pos.z;
     vPosition = pos;
@@ -79,13 +101,15 @@ export const terrainVertexShader = /* glsl */ `
     vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
     gl_Position = projectionMatrix * mvPosition;
 
-    // Distance attenuation for particle size
-    float size = (3.5 + aRandom * 2.2 + mouseLift * 3.0) * uPixelRatio;
-    gl_PointSize = size * (1.0 / -mvPosition.z);
+    vDepth = -mvPosition.z;
 
-    // Fade particles far from center and camera
+    // Crisp, elegant particle size for high-density dot cloud across the full website
+    float baseSize = 2.0 + aRandom * 1.3 + mouseLift * 1.1 + scanIntensity * 0.7;
+    gl_PointSize = baseSize * uPixelRatio * (1.7 / max(vDepth, 0.45));
+
+    // Wide alpha fade to cover entire screen and margins
     float distFromCenter = length(pos.xy);
-    vAlpha = smoothstep(5.0, 1.2, distFromCenter);
+    vAlpha = smoothstep(11.5, 3.2, distFromCenter);
   }
 `;
 
@@ -93,32 +117,47 @@ export const terrainFragmentShader = /* glsl */ `
   uniform vec3 uBaseColor;
   uniform vec3 uAccentColor;
   uniform vec3 uPeakColor;
+  uniform vec3 uFogColor;
   uniform float uMouseStrength;
+  uniform float uTerrainOpacity;
 
   varying vec3 vPosition;
   varying float vElevation;
   varying float vDistanceToMouse;
+  varying float vScanIntensity;
   varying float vAlpha;
+  varying float vDepth;
 
   void main() {
-    // Render soft circular particles
+    if (uTerrainOpacity < 0.005) discard;
+
+    // Crisp circular particles
     vec2 coord = gl_PointCoord - vec2(0.5);
     float dist = length(coord);
     if (dist > 0.5) discard;
 
-    // Soft antialiased point circle
-    float circleAlpha = smoothstep(0.5, 0.15, dist);
+    // Soft antialiased circular edge
+    float circleAlpha = smoothstep(0.5, 0.18, dist);
 
-    // Height gradient: dark base -> soft slate -> electric blue peaks
-    float normElevation = clamp((vElevation + 0.6) / 1.6, 0.0, 1.0);
-    vec3 color = mix(uBaseColor, uPeakColor, smoothstep(0.2, 0.8, normElevation));
+    // Height gradient with soft muted graphite tones
+    float normElevation = clamp((vElevation + 0.8) / 2.2, 0.0, 1.0);
+    vec3 color = mix(uBaseColor, uPeakColor, smoothstep(0.15, 0.85, normElevation));
 
-    // Mouse proximity electric glow (#3b4cff)
-    float mouseGlow = exp(-vDistanceToMouse * 1.5) * uMouseStrength;
-    color = mix(color, uAccentColor, clamp(mouseGlow * 1.2, 0.0, 1.0));
+    // Soft radar scanning trail in electric blue - subtle accent, not harsh
+    vec3 electricBlue = uAccentColor;
+    vec3 scanGlowColor = mix(electricBlue, vec3(0.65, 0.8, 1.0), 0.4);
+    color = mix(color, scanGlowColor, clamp(vScanIntensity * 0.40 * uTerrainOpacity, 0.0, 0.55));
 
-    // Subtle edge highlight
-    float finalAlpha = circleAlpha * vAlpha * (0.45 + mouseGlow * 0.55 + normElevation * 0.35);
+    // Soft, delicate mouse proximity glow
+    float mouseGlow = exp(-vDistanceToMouse * 1.2) * uMouseStrength;
+    color = mix(color, electricBlue, clamp(mouseGlow * 0.50 * uTerrainOpacity, 0.0, 0.5));
+
+    // Depth fog: blends distant particles gently into the off-white background (#f2f1ee)
+    float fogFactor = smoothstep(1.8, 6.8, vDepth);
+    color = mix(color, uFogColor, fogFactor * 0.88);
+
+    // Reduced, gentle alpha so points don't overpower headings and text
+    float finalAlpha = circleAlpha * vAlpha * (0.34 + mouseGlow * 0.16) * uTerrainOpacity;
 
     gl_FragColor = vec4(color, finalAlpha);
   }

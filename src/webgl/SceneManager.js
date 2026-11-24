@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { TerrainScene } from './TerrainScene.js';
 import { ChangeScene } from './ChangeScene.js';
-import { isWebGLAvailable, getSafePixelRatio, prefersReducedMotion } from '../utils/device.js';
+import { isWebGLAvailable, getSafePixelRatio, prefersReducedMotion, FPSMonitor } from '../utils/device.js';
 
 export class SceneManager {
   constructor(canvasContainer) {
@@ -18,21 +18,26 @@ export class SceneManager {
     this.mouse = new THREE.Vector2(0, 0);
     this.targetMouse = new THREE.Vector2(0, 0);
 
+    // Dynamic quality scaler
+    this.fpsMonitor = new FPSMonitor(() => {
+      this.degradeQuality();
+    });
+
     this.init();
   }
 
   init() {
-    // 1. Scene
+    // 1. Scene for Background 3D Terrain
     this.scene = new THREE.Scene();
 
-    // 2. Camera
+    // 2. Camera for Hero 3D Terrain
     const width = window.innerWidth;
     const height = window.innerHeight;
     this.camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
-    this.camera.position.set(0, 0, 4.5);
-    this.targetCameraPos = new THREE.Vector3(0, 0, 4.5);
+    this.camera.position.set(0, 0, 3.7);
+    this.targetCameraPos = new THREE.Vector3(0, 0, 3.7);
 
-    // 3. Renderer with powerPreference and capped pixel ratio
+    // 3. Renderer with high performance & capped pixel ratio
     this.renderer = new THREE.WebGLRenderer({
       powerPreference: 'high-performance',
       antialias: true,
@@ -43,25 +48,34 @@ export class SceneManager {
 
     this.renderer.setSize(width, height);
     this.renderer.setPixelRatio(getSafePixelRatio());
-    this.renderer.setClearColor(0x000000, 0.0); // Transparent to show editorial #f2f1ee background
+    this.renderer.setClearColor(0x000000, 0.0);
 
     this.domElement = this.renderer.domElement;
     this.domElement.id = 'webgl-canvas';
     this.domElement.setAttribute('aria-hidden', 'true');
     this.container.appendChild(this.domElement);
 
-    // 4. Sub-scenes
+    // 4. Hero 3D Terrain Sub-scene
     this.terrain = new TerrainScene();
     this.scene.add(this.terrain.group);
 
+    // 5. Change Scene with dedicated canvas in .compare-viewport
     this.changeScene = new ChangeScene();
-    this.scene.add(this.changeScene.group);
 
-    // 5. Event Listeners
+    // 6. Event Listeners
     this.bindEvents();
 
-    // 6. Start Loop
+    // 7. Start Loop
     this.start();
+  }
+
+  degradeQuality() {
+    if (this.renderer) {
+      this.renderer.setPixelRatio(1.0);
+    }
+    if (this.terrain) {
+      this.terrain.setQuality(true);
+    }
   }
 
   initFallback() {
@@ -82,7 +96,6 @@ export class SceneManager {
   }
 
   onMouseMove(e) {
-    // Normalized Device Coordinates (-1 to 1)
     const nx = (e.clientX / window.innerWidth) * 2 - 1;
     const ny = -(e.clientY / window.innerHeight) * 2 + 1;
 
@@ -110,41 +123,47 @@ export class SceneManager {
     this.camera.updateProjectionMatrix();
 
     this.renderer.setSize(width, height);
-    this.renderer.setPixelRatio(getSafePixelRatio());
+    this.renderer.setPixelRatio(this.fpsMonitor?.hasDegraded ? 1.0 : getSafePixelRatio());
 
     if (this.terrain) {
       this.terrain.onResize();
     }
+    if (this.changeScene) {
+      this.changeScene.onResize();
+    }
   }
 
   /**
-   * Scroll-driven camera and scene coordination
+   * Controlled by master scroll timeline:
+   * - Hero: full strength (1.0)
+   * - Intro: fade to ~25% (0.25) and push down
+   * - Analytics (stage): hide completely (0.0) so satellite image is clean
+   * - Pipeline, metrics, use cases, team: ~15% (0.15), lower contrast, smaller points
+   * - Footer: hidden (0.0)
    */
-  updateScroll(progress, activeSection = 'hero') {
-    if (!this.camera) return;
+  setTerrainOpacity(val) {
+    if (this.terrain) {
+      this.terrain.setTerrainOpacity(val);
+    }
+  }
+
+  setScrollState(progress) {
+    if (!this.camera || prefersReducedMotion()) return;
 
     if (this.terrain) {
       this.terrain.setScrollProgress(progress);
     }
 
-    // Dynamic camera and scene choreography based on scroll progress
-    if (activeSection === 'hero') {
-      this.targetCameraPos.set(0, 0, 4.5);
-      if (this.changeScene) this.changeScene.reveal(0);
-    } else if (activeSection === 'intro') {
-      this.targetCameraPos.set(0, -0.4, 4.8);
-      if (this.changeScene) this.changeScene.reveal(0);
-    } else if (activeSection === 'compare' || activeSection === 'explain') {
-      // Bring ChangeScene satellite plane into prime view
-      this.targetCameraPos.set(0, 0, 3.8);
-      if (this.changeScene) this.changeScene.reveal(1.0);
-    } else if (activeSection === 'pipeline') {
-      this.targetCameraPos.set(0.6, -0.2, 5.2);
-      if (this.changeScene) this.changeScene.reveal(0);
+    // Camera dolly and positions
+    if (progress < 0.25) {
+      const p = progress / 0.25;
+      this.targetCameraPos.set(0, -p * 0.2, 3.7 - p * 0.4);
+    } else if (progress < 0.55) {
+      this.targetCameraPos.set(0, -0.25, 4.4);
+    } else if (progress < 0.85) {
+      this.targetCameraPos.set(0.2, -0.35, 4.8);
     } else {
-      // General ambient particle overview
-      this.targetCameraPos.set(0, -0.5, 5.5);
-      if (this.changeScene) this.changeScene.reveal(0);
+      this.targetCameraPos.set(0, -0.5, 5.2);
     }
   }
 
@@ -179,30 +198,34 @@ export class SceneManager {
   tick() {
     if (!this.isRunning) return;
 
+    if (this.fpsMonitor) {
+      this.fpsMonitor.tick();
+    }
+
     const delta = Math.min(this.clock.getDelta(), 0.1);
     const elapsedTime = this.clock.getElapsedTime();
 
-    // Smooth camera lerp
-    this.camera.position.lerp(this.targetCameraPos, 0.05);
+    // Smooth camera inertia (lerp 0.06)
+    this.camera.position.lerp(this.targetCameraPos, 0.06);
 
-    // Subtle parallax tilt from mouse
+    // Mouse-driven camera parallax with soft inertia
     if (!prefersReducedMotion()) {
-      this.mouse.lerp(this.targetMouse, 0.05);
-      this.camera.position.x += this.mouse.x * 0.05;
-      this.camera.position.y += this.mouse.y * 0.03;
+      this.mouse.lerp(this.targetMouse, 0.06);
+      this.camera.position.x += this.mouse.x * 0.06;
+      this.camera.position.y += this.mouse.y * 0.04;
       this.camera.lookAt(0, 0, 0);
     }
 
-    // Update scenes
+    // 1. Render 3D Background Terrain
     if (this.terrain) {
       this.terrain.update(elapsedTime, delta);
+      this.renderer.render(this.scene, this.camera);
     }
+
+    // 2. Render Analytics Satellite Viewport
     if (this.changeScene) {
       this.changeScene.update(elapsedTime);
     }
-
-    // Render single frame
-    this.renderer.render(this.scene, this.camera);
 
     this.rafId = requestAnimationFrame(() => this.tick());
   }

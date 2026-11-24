@@ -1,21 +1,18 @@
 /**
  * Change Detection & Grad-CAM Shaders
  * Interactive multi-mode shader:
- * Mode 0: Interactive Before / After Split with glowing divider
- * Mode 1: Binary Change Mask with pulsing neon boundary glow
- * Mode 2: Grad-CAM Heatmap overlay showing neural network influence
+ * Mode 0: Interactive Before / After Split with glowing laser divider
+ * Mode 1: Binary Change Mask with pulsing neon boundary glow & translucent fill
+ * Mode 2: Grad-CAM Heatmap overlay showing neural network activation gradient
  * Mode 3: Composite Overlay (Satellite + Heatmap + Mask Contours)
  */
 
 export const changeMaskVertexShader = /* glsl */ `
   varying vec2 vUv;
-  varying vec3 vWorldPosition;
 
   void main() {
     vUv = uv;
-    vec4 worldPos = modelMatrix * vec4(position, 1.0);
-    vWorldPosition = worldPos.xyz;
-    gl_Position = projectionMatrix * viewMatrix * worldPos;
+    gl_Position = vec4(position, 1.0);
   }
 `;
 
@@ -27,13 +24,13 @@ export const changeMaskFragmentShader = /* glsl */ `
 
   uniform float uSplit;           // 0.0 to 1.0 divider line
   uniform float uMode;            // 0: Split, 1: Mask, 2: Heatmap, 3: Overlay
+  uniform float uPrevMode;        // Previous mode for smooth crossfade
   uniform float uTransition;      // 0.0 to 1.0 transition blend
   uniform float uTime;
   uniform vec2 uResolution;
   uniform vec3 uAccentColor;      // #3b4cff
 
   varying vec2 vUv;
-  varying vec3 vWorldPosition;
 
   // Edge detection approximation for mask contours
   float getMaskEdge(vec2 uv, float offset) {
@@ -43,10 +40,10 @@ export const changeMaskFragmentShader = /* glsl */ `
     float u = texture2D(uMask, uv - vec2(0.0, offset)).r;
     float d = texture2D(uMask, uv + vec2(0.0, offset)).r;
     float diff = abs(center - l) + abs(center - r) + abs(center - u) + abs(center - d);
-    return clamp(diff * 2.5, 0.0, 1.0);
+    return clamp(diff * 3.0, 0.0, 1.0);
   }
 
-  // Turbo / Jet false-color heatmap mapper
+  // Turbo / Jet false-color heatmap colormap
   vec3 turboColormap(float x) {
     x = clamp(x, 0.0, 1.0);
     vec3 c0 = vec3(0.114, 0.125, 0.400); // deep blue
@@ -64,78 +61,83 @@ export const changeMaskFragmentShader = /* glsl */ `
   void main() {
     vec2 uv = vUv;
 
-    // Sample textures
+    // Sample satellite textures
     vec4 colBefore = texture2D(uBefore, uv);
     vec4 colAfter = texture2D(uAfter, uv);
     float maskVal = texture2D(uMask, uv).r;
     float heatVal = texture2D(uHeatmap, uv).r;
 
-    // Mode 0: Split Slider
-    vec3 splitColor;
+    // ==========================================
+    // Mode 0: Temporal Split Slider
+    // ==========================================
     float dividerDist = abs(uv.x - uSplit);
-    float dividerLineWidth = 0.002;
-    float dividerGlowWidth = 0.015;
+    float dividerLineWidth = 0.0025;
 
-    // Soft antialiased split
     float isAfter = smoothstep(uSplit - dividerLineWidth, uSplit + dividerLineWidth, uv.x);
-    vec3 baseSplit = mix(colBefore.rgb, colAfter.rgb, isAfter);
+    vec3 splitBase = mix(colBefore.rgb, colAfter.rgb, isAfter);
 
     // Glowing laser divider line
     float dividerCore = 1.0 - smoothstep(0.0, dividerLineWidth, dividerDist);
-    float dividerGlow = exp(-dividerDist * 180.0) * (0.6 + 0.4 * sin(uTime * 3.0));
-    vec3 dividerLine = vec3(1.0) * dividerCore + uAccentColor * dividerGlow;
+    float dividerGlow = exp(-dividerDist * 160.0) * (0.7 + 0.3 * sin(uTime * 3.5));
+    vec3 dividerColor = vec3(1.0) * dividerCore + uAccentColor * dividerGlow;
+    vec3 mode0Color = mix(splitBase, dividerColor, clamp(dividerCore + dividerGlow * 0.85, 0.0, 1.0));
 
-    splitColor = mix(baseSplit, dividerLine, clamp(dividerCore + dividerGlow * 0.8, 0.0, 1.0));
+    // ==========================================
+    // Mode 1: Binary Change Mask Highlight
+    // ==========================================
+    float maskEdge = getMaskEdge(uv, 0.003);
+    float pulse = 0.85 + 0.15 * sin(uTime * 4.5 + uv.y * 25.0);
 
-    // Mode 1: Change Mask View (Glowing electric boundary + translucent cyan fill)
-    float maskEdge = getMaskEdge(uv, 0.0025);
-    float pulse = 0.85 + 0.15 * sin(uTime * 4.0 + uv.y * 30.0);
+    // Subtle darkened monochrome background of After raster for dramatic contrast
+    vec3 greyscaleAfter = vec3(dot(colAfter.rgb, vec3(0.299, 0.587, 0.114)));
+    vec3 subduedBg = mix(colAfter.rgb, greyscaleAfter, 0.55) * 0.75;
 
-    // Subdued background satellite imagery
-    vec3 subduedAfter = mix(colAfter.rgb, vec3(dot(colAfter.rgb, vec3(0.299, 0.587, 0.114))), 0.45) * 0.8;
-    vec3 maskFillColor = vec3(0.0, 0.94, 1.0); // electric cyan
-    vec3 maskEdgeColor = mix(uAccentColor, vec3(1.0, 1.0, 1.0), 0.4);
+    vec3 maskFill = vec3(0.0, 0.94, 1.0); // electric cyan
+    vec3 maskEdgeNeon = vec3(1.0, 1.0, 1.0); // white core edge
+    float scanline = sin(uv.y * 320.0 - uTime * 6.0) * 0.08 * maskVal;
 
-    // Subtle animated scanning grid line over mask
-    float scanline = sin(uv.y * 400.0 - uTime * 6.0) * 0.08 * maskVal;
+    vec3 mode1Color = subduedBg;
+    mode1Color = mix(mode1Color, maskFill + scanline, maskVal * 0.65);
+    mode1Color += mix(uAccentColor, maskEdgeNeon, 0.5) * maskEdge * pulse * 1.8;
 
-    vec3 maskColor = subduedAfter;
-    maskColor = mix(maskColor, maskFillColor + scanline, maskVal * 0.5);
-    maskColor += maskEdgeColor * maskEdge * pulse * 1.5;
-
-    // Mode 2: Grad-CAM Heatmap View
+    // ==========================================
+    // Mode 2: Grad-CAM Neural Attention Heatmap
+    // ==========================================
     vec3 heatColorRamp = turboColormap(heatVal);
-    // Darken satellite slightly under heatmap for contrast
-    vec3 heatBaseSat = colAfter.rgb * 0.75;
-    vec3 heatmapColor = mix(heatBaseSat, heatColorRamp, smoothstep(0.08, 0.7, heatVal) * 0.78);
-    // Highlight peaks with intense warm glow
-    if (heatVal > 0.75) {
-      heatmapColor += vec3(0.4, 0.1, 0.1) * (heatVal - 0.75) * 2.0;
+    vec3 heatBase = colAfter.rgb * 0.65;
+    vec3 mode2Color = mix(heatBase, heatColorRamp, smoothstep(0.06, 0.65, heatVal) * 0.82);
+    if (heatVal > 0.7) {
+      mode2Color += vec3(0.35, 0.15, 0.05) * (heatVal - 0.7) * 2.5;
     }
 
-    // Mode 3: Composite Overlay (Satellite + Heatmap + Mask contours)
-    vec3 overlayColor = mix(colAfter.rgb, heatColorRamp, smoothstep(0.12, 0.8, heatVal) * 0.45);
-    overlayColor += maskEdgeColor * maskEdge * 1.3;
-    overlayColor = mix(overlayColor, maskFillColor, maskVal * 0.25);
+    // ==========================================
+    // Mode 3: Composite Hybrid Overlay
+    // ==========================================
+    vec3 mode3Color = mix(colAfter.rgb, heatColorRamp, smoothstep(0.08, 0.75, heatVal) * 0.42);
+    mode3Color += mix(uAccentColor, vec3(0.0, 0.94, 1.0), 0.5) * maskEdge * 1.6;
+    mode3Color = mix(mode3Color, maskFill, maskVal * 0.28);
 
-    // Mode selection & blending
-    vec3 activeColor = splitColor;
-    if (uMode < 0.5) {
-      activeColor = splitColor;
-    } else if (uMode < 1.5) {
-      activeColor = mix(splitColor, maskColor, uTransition);
-    } else if (uMode < 2.5) {
-      activeColor = mix(maskColor, heatmapColor, uTransition);
-    } else {
-      activeColor = mix(heatmapColor, overlayColor, uTransition);
-    }
+    // ==========================================
+    // Smooth Mode Crossfade
+    // ==========================================
+    vec3 targetCol = mode0Color;
+    if (uMode > 0.5 && uMode < 1.5) targetCol = mode1Color;
+    else if (uMode >= 1.5 && uMode < 2.5) targetCol = mode2Color;
+    else if (uMode >= 2.5) targetCol = mode3Color;
 
-    // Vignette and subtle edge shadow for editorial presentation
+    vec3 prevCol = mode0Color;
+    if (uPrevMode > 0.5 && uPrevMode < 1.5) prevCol = mode1Color;
+    else if (uPrevMode >= 1.5 && uPrevMode < 2.5) prevCol = mode2Color;
+    else if (uPrevMode >= 2.5) prevCol = mode3Color;
+
+    vec3 finalColor = mix(prevCol, targetCol, clamp(uTransition, 0.0, 1.0));
+
+    // Subtle edge vignette
     vec2 vigUV = uv * (1.0 - uv.yx);
     float vignette = vigUV.x * vigUV.y * 15.0;
-    vignette = clamp(pow(vignette, 0.15), 0.0, 1.0);
-    activeColor *= mix(0.92, 1.0, vignette);
+    vignette = clamp(pow(vignette, 0.12), 0.0, 1.0);
+    finalColor *= mix(0.94, 1.0, vignette);
 
-    gl_FragColor = vec4(activeColor, 1.0);
+    gl_FragColor = vec4(finalColor, 1.0);
   }
 `;

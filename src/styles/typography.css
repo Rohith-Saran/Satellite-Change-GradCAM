@@ -1,5 +1,5 @@
 /* Typography & Editorial Styles */
-@import url('https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap');
 
 /* Editorial Headings */
 .title-giant {
@@ -57,12 +57,12 @@
 /* Editorial intro paragraph word-by-word reveal */
 .intro-statement {
   font-family: var(--font-heading);
-  font-size: clamp(1.75rem, 3.8vw, 3.6rem);
+  font-size: clamp(1.5rem, 2.6vw, 2.75rem);
   font-weight: 500;
-  line-height: 1.22;
-  letter-spacing: -0.025em;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
   color: var(--text-muted);
-  max-width: 1100px;
+  max-width: 25em;
 }
 
 .intro-statement .word {

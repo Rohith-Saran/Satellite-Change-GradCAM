@@ -20,7 +20,7 @@ class App {
   }
 
   init() {
-    // 1. WebGL 3D Persistent Scene
+    // 1. WebGL 3D Persistent Scene & Canvas
     const webglContainer = document.getElementById('webgl-container');
     this.sceneManager = new SceneManager(webglContainer);
 
@@ -30,37 +30,45 @@ class App {
     // 3. Contextual Magnetic Cursor
     this.cursor = new Cursor();
 
-    // 4. Menu Overlay
+    // 4. Fullscreen Menu Overlay with focus trap & scroll locking
     this.menu = new Menu(this.lenis);
 
-    // 5. Sound Toggle (UI indicator)
+    // 5. Sound Toggle (Web Audio ambient pad)
     this.soundToggle = new SoundToggle();
 
-    // 6. Before/After Slider & Explainability Mode Switcher
+    // 6. Before/After Slider & Explainability Mode Tabs
     this.slider = new BeforeAfterSlider(this.sceneManager);
     this.explainToggle = new ExplainabilityToggle(this.sceneManager);
 
-    // 7. Pipeline List Hover Previews
+    // 7. Pipeline Accordion & Isolated Cursor Preview
     this.pipeline = new PipelineList();
 
-    // 8. Use Cases Carousel
-    this.carousel = new Carousel();
+    // 8. Use Cases Carousel & Modal
+    this.carousel = new Carousel(this.lenis);
 
-    // 9. Back to Top Smooth Scroll
-    this.bindBackToTop();
+    // 9. Interactive Navigation Links & Button Bindings
+    this.bindNavigationActions();
 
-    // 10. Preloader & ScrollTrigger Choreography
+    // 10. Email Inquiry Toast
+    this.bindInquiryToast();
+
+    // 11. Preloader & Master Storytelling Scroll Choreography
     this.preloader = new Preloader(() => {
       this.onPreloaderComplete();
     });
+
+    // 12. Refresh ScrollTrigger after fonts and resources load
+    this.setupLoadRefresh();
   }
 
   onPreloaderComplete() {
-    // Initial entrance animation for the hero section
     this.animateHeroEntrance();
+    this.setupMasterScrollStorytelling();
+    this.setupHeadingReveals();
 
-    // Setup scroll-driven choreography and word-by-word reveal
-    this.setupScrollTriggers();
+    setTimeout(() => {
+      ScrollTrigger.refresh();
+    }, 150);
   }
 
   animateHeroEntrance() {
@@ -83,7 +91,7 @@ class App {
     }, '-=0.5');
 
     tl.from('.hero-title', {
-      y: 50,
+      y: 45,
       opacity: 0,
       duration: 1.0,
       ease: 'power4.out'
@@ -97,63 +105,111 @@ class App {
     }, '-=0.6');
   }
 
-  setupScrollTriggers() {
-    // 1. Intro statement: Word-by-word reveal on scroll
-    this.setupWordReveal();
+  /**
+   * Master GSAP timeline tied to ScrollTrigger scrub:
+   * Drives persistent canvas camera and uTerrainOpacity per section smoothly:
+   * - Hero: 1.0
+   * - Intro: 0.25 (pushed down)
+   * - Stage: 0.0 (completely hidden for clean satellite view)
+   * - Pipeline, metrics, use cases, team: 0.15 (lower contrast, smaller points)
+   * - Footer: 0.0 (hidden)
+   */
+  setupMasterScrollStorytelling() {
+    // 1. Master Canvas State Scrub
+    ScrollTrigger.create({
+      trigger: document.body,
+      start: 'top top',
+      end: 'bottom bottom',
+      scrub: 0.6,
+      onUpdate: (self) => {
+        if (this.sceneManager) {
+          this.sceneManager.setScrollState(self.progress);
+        }
+      }
+    });
 
-    // 2. Section detection for WebGL camera & scene choreography
-    const sections = [
-      { id: 'hero', name: 'hero' },
-      { id: 'intro', name: 'intro' },
-      { id: 'stage', name: 'compare' },
-      { id: 'pipeline', name: 'pipeline' },
-      { id: 'metrics', name: 'metrics' },
-      { id: 'use-cases', name: 'use-cases' },
-      { id: 'team', name: 'team' },
-      { id: 'contact', name: 'contact' }
-    ];
+    // 2. Smooth Section-Based Terrain Opacity Controller
+    const terrainCtrl = { opacity: 1.0 };
+    const setOpacity = (target) => {
+      gsap.to(terrainCtrl, {
+        opacity: target,
+        duration: 0.45,
+        ease: 'power2.out',
+        onUpdate: () => {
+          if (this.sceneManager) {
+            this.sceneManager.setTerrainOpacity(terrainCtrl.opacity);
+          }
+        }
+      });
+    };
 
-    sections.forEach(({ id, name }) => {
-      const sectionEl = document.getElementById(id);
-      if (!sectionEl) return;
+    // Ensure dots remain consistently visible across the complete website
+    ScrollTrigger.create({
+      trigger: '#hero',
+      start: 'top top',
+      end: 'bottom 40%',
+      onEnter: () => setOpacity(1.0),
+      onEnterBack: () => setOpacity(1.0)
+    });
 
+    ['#intro', '#stage', '#pipeline', '#metrics', '#use-cases', '#team', '#contact'].forEach((id) => {
       ScrollTrigger.create({
-        trigger: sectionEl,
-        start: 'top 60%',
-        end: 'bottom 40%',
-        onEnter: () => this.sceneManager.updateScroll(0.5, name),
-        onEnterBack: () => this.sceneManager.updateScroll(0.5, name)
+        trigger: id,
+        start: 'top 85%',
+        end: 'bottom 15%',
+        onEnter: () => setOpacity(0.88),
+        onEnterBack: () => setOpacity(0.88)
       });
     });
 
-    // 3. Stage section pinned effect
-    const stageEl = document.getElementById('stage');
-    if (stageEl && !prefersReducedMotion()) {
-      ScrollTrigger.create({
-        trigger: stageEl,
-        start: 'top top',
-        end: '+=800',
-        pin: false, // Smooth inline flow for seamless responsive design
-        onUpdate: (self) => {
-          this.sceneManager.updateScroll(self.progress, 'compare');
-        }
+    // 3. Word-by-word reveal in intro paragraph
+    this.setupWordReveal();
+
+    // 4. Feature cards entrance animation (stagger 0.12s, once) & radial glow follower
+    if (!prefersReducedMotion()) {
+      gsap.from('.feature-card', {
+        scrollTrigger: {
+          trigger: '.intro-footnote',
+          start: 'top 85%',
+          once: true
+        },
+        y: 30,
+        opacity: 0,
+        duration: 0.7,
+        stagger: 0.12,
+        ease: 'power3.out'
       });
     }
 
-    // 4. Subtle reveal for metric cards
+    const featureCards = document.querySelectorAll('.feature-card');
+    featureCards.forEach((card) => {
+      card.addEventListener('mousemove', (e) => {
+        const rect = card.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        card.style.setProperty('--mouse-x', `${x}px`);
+        card.style.setProperty('--mouse-y', `${y}px`);
+      });
+    });
+
+    // 5. Analytics stage: unpinned to ensure immediate, fluid scrolling up and down without any dead-zone freeze
+    // ScrollTrigger.refresh() keeps all trigger offsets in sync
+    ScrollTrigger.refresh();
+
+    // 6. Stagger reveal for metric cards
     gsap.from('.metric-card', {
       scrollTrigger: {
         trigger: '.metrics-grid',
-        start: 'top 80%'
+        start: 'top 85%'
       },
-      y: 40,
+      y: 35,
       opacity: 0,
-      duration: 0.8,
-      stagger: 0.12,
+      duration: 0.7,
+      stagger: 0.1,
       ease: 'power3.out'
     });
 
-    // 5. Subtle reveal for team cards
+    // 6. Stagger reveal for team cards
     gsap.from('.team-card', {
       scrollTrigger: {
         trigger: '.team-grid',
@@ -167,11 +223,31 @@ class App {
     });
   }
 
+  /**
+   * Subtle line mask reveal on every H2
+   */
+  setupHeadingReveals() {
+    if (prefersReducedMotion()) return;
+
+    const headings = document.querySelectorAll('h2.title-large');
+    headings.forEach((h2) => {
+      gsap.from(h2, {
+        scrollTrigger: {
+          trigger: h2,
+          start: 'top 88%'
+        },
+        y: 35,
+        opacity: 0,
+        duration: 0.75,
+        ease: 'power3.out'
+      });
+    });
+  }
+
   setupWordReveal() {
     const textEl = document.getElementById('reveal-text');
     if (!textEl) return;
 
-    // Split paragraph text into spans wrapping each word
     const words = textEl.textContent.trim().split(/\s+/);
     textEl.innerHTML = words.map(w => `<span class="word">${w}</span>`).join(' ');
 
@@ -182,7 +258,6 @@ class App {
       return;
     }
 
-    // Scrub word activation as user scrolls past the paragraph
     ScrollTrigger.create({
       trigger: '#intro',
       start: 'top 75%',
@@ -201,17 +276,96 @@ class App {
     });
   }
 
-  bindBackToTop() {
-    const backToTopBtn = document.querySelector('.back-to-top');
-    if (!backToTopBtn) return;
+  bindNavigationActions() {
+    // 1. Logo scrolls to top
+    const logoLink = document.querySelector('.site-logo');
+    if (logoLink) {
+      logoLink.addEventListener('click', (e) => {
+        e.preventDefault();
+        this.scrollToTarget(0);
+      });
+    }
 
-    backToTopBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      if (this.lenis) {
-        this.lenis.scrollTo(0, { duration: 1.5 });
+    // 2. Hero "LAUNCH INTERACTIVE DEMO" -> #stage
+    const launchBtn = document.querySelector('.hero-launch-btn');
+    if (launchBtn) {
+      launchBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        this.scrollToTarget('#stage', -70);
+      });
+    }
+
+    // 3. Hero "EXPLORE PIPELINE" -> #pipeline
+    const exploreBtn = document.querySelector('.hero-pipeline-btn');
+    if (exploreBtn) {
+      exploreBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        this.scrollToTarget('#pipeline', -70);
+      });
+    }
+
+    // 4. "Scroll to explore" cue -> #intro
+    const scrollCue = document.querySelector('.scroll-cue');
+    if (scrollCue) {
+      scrollCue.addEventListener('click', (e) => {
+        e.preventDefault();
+        this.scrollToTarget('#intro', -70);
+      });
+    }
+
+    // 5. Back to top button
+    const backToTopBtn = document.querySelector('.back-to-top');
+    if (backToTopBtn) {
+      backToTopBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        this.scrollToTarget(0, 0);
+      });
+    }
+  }
+
+  scrollToTarget(target, offset = 0) {
+    if (this.lenis) {
+      this.lenis.scrollTo(target, { offset, duration: 1.3 });
+    } else {
+      if (typeof target === 'number') {
+        window.scrollTo({ top: target, behavior: 'smooth' });
       } else {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        const el = document.querySelector(target);
+        if (el) {
+          const y = el.getBoundingClientRect().top + window.pageYOffset + offset;
+          window.scrollTo({ top: y, behavior: 'smooth' });
+        }
       }
+    }
+  }
+
+  bindInquiryToast() {
+    const inquiryBtn = document.querySelector('.inquiry-btn');
+    const toast = document.getElementById('toast-notification');
+
+    if (!inquiryBtn || !toast) return;
+
+    inquiryBtn.addEventListener('click', () => {
+      toast.classList.add('toast--active');
+      setTimeout(() => {
+        toast.classList.remove('toast--active');
+      }, 3200);
+    });
+  }
+
+  setupLoadRefresh() {
+    const refresh = () => {
+      ScrollTrigger.refresh();
+    };
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(refresh);
+    }
+
+    window.addEventListener('load', refresh);
+    window.addEventListener('resize', () => {
+      clearTimeout(this._resizeTimer);
+      this._resizeTimer = setTimeout(refresh, 150);
     });
   }
 }

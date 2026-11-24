@@ -9,14 +9,20 @@ export class TerrainScene {
 
     this.mouse = new THREE.Vector2(0, 0);
     this.targetMouse = new THREE.Vector2(0, 0);
+    this.morphProgress = 0.0;
+    this.targetMorph = 0.0;
+    this.terrainOpacity = 1.0;
+    this.targetOpacity = 1.0;
+    this.isLowQuality = false;
 
     this.init();
   }
 
   init() {
     const isMobile = isMobileDevice();
-    const resolution = isMobile ? 90 : 150;
-    const size = 9.0;
+    // High dot density across the full viewport and entire website
+    const resolution = isMobile ? 85 : (this.isLowQuality ? 95 : 150);
+    const size = 16.0;
     const halfSize = size / 2;
 
     const count = resolution * resolution;
@@ -41,37 +47,48 @@ export class TerrainScene {
       }
     }
 
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geometry.setAttribute('aRandom', new THREE.BufferAttribute(aRandom, 1));
-    geometry.setAttribute('aElevation', new THREE.BufferAttribute(aElevation, 1));
+    if (this.geometry) {
+      this.geometry.dispose();
+    }
+    this.geometry = new THREE.BufferGeometry();
+    this.geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    this.geometry.setAttribute('aRandom', new THREE.BufferAttribute(aRandom, 1));
+    this.geometry.setAttribute('aElevation', new THREE.BufferAttribute(aElevation, 1));
 
-    // Colors matching minimal editorial design:
-    // Base: dark slate charcoal #1c1c20
-    // Accent: electric blue #3b4cff
-    // Peak: cool ice slate #8c90a4
-    this.material = new THREE.ShaderMaterial({
-      vertexShader: terrainVertexShader,
-      fragmentShader: terrainFragmentShader,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.NormalBlending,
-      uniforms: {
-        uTime: { value: 0 },
-        uMouse: { value: new THREE.Vector2(0, 0) },
-        uMouseStrength: { value: 1.0 },
-        uScrollProgress: { value: 0 },
-        uPixelRatio: { value: getSafePixelRatio() },
-        uBaseColor: { value: new THREE.Color('#1c1c20') },
-        uAccentColor: { value: new THREE.Color('#3b4cff') },
-        uPeakColor: { value: new THREE.Color('#787d94') }
-      }
-    });
+    if (!this.material) {
+      this.material = new THREE.ShaderMaterial({
+        vertexShader: terrainVertexShader,
+        fragmentShader: terrainFragmentShader,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.NormalBlending,
+        uniforms: {
+          uTime: { value: 0 },
+          uMouse: { value: new THREE.Vector2(0, 0) },
+          uMouseStrength: { value: 1.0 },
+          uScrollProgress: { value: 0 },
+          uMorphProgress: { value: 0 },
+          uTerrainOpacity: { value: 1.0 },
+          uPixelRatio: { value: getSafePixelRatio() },
+          uBaseColor: { value: new THREE.Color('#6c707e') },
+          uAccentColor: { value: new THREE.Color('#3b4cff') },
+          uPeakColor: { value: new THREE.Color('#9498a7') },
+          uFogColor: { value: new THREE.Color('#f2f1ee') }
+        }
+      });
+    } else {
+      this.material.uniforms.uBaseColor.value.set('#6c707e');
+      this.material.uniforms.uAccentColor.value.set('#3b4cff');
+      this.material.uniforms.uPeakColor.value.set('#9498a7');
+      this.material.uniforms.uFogColor.value.set('#f2f1ee');
+    }
 
-    this.points = new THREE.Points(geometry, this.material);
-    // Orient terrain grid tilted slightly back for depth perspective
-    this.points.rotation.x = -Math.PI * 0.38;
-    this.points.position.set(0, -0.6, 0);
+    if (this.points) {
+      this.group.remove(this.points);
+    }
+    this.points = new THREE.Points(this.geometry, this.material);
+    this.points.rotation.x = -Math.PI * 0.35;
+    this.points.position.set(0, -0.25, 0);
 
     this.group.add(this.points);
   }
@@ -80,23 +97,46 @@ export class TerrainScene {
     this.targetMouse.set(nx, ny);
   }
 
+  setTerrainOpacity(val) {
+    this.targetOpacity = Math.max(0.0, Math.min(1.0, val));
+  }
+
+  setMorphProgress(progress) {
+    this.targetMorph = Math.max(0.0, Math.min(1.0, progress));
+  }
+
   setScrollProgress(progress) {
     if (this.material) {
       this.material.uniforms.uScrollProgress.value = progress;
     }
   }
 
+  setQuality(low = false) {
+    if (this.isLowQuality === low) return;
+    this.isLowQuality = low;
+    this.init();
+  }
+
   update(time, delta) {
     if (!this.material) return;
 
-    // Smooth mouse lerp
+    // Smooth opacity transition (no hard cuts)
+    this.terrainOpacity += (this.targetOpacity - this.terrainOpacity) * 0.09;
+    this.material.uniforms.uTerrainOpacity.value = this.terrainOpacity;
+
+    // Smooth morph transition
+    this.morphProgress += (this.targetMorph - this.morphProgress) * 0.08;
+    this.material.uniforms.uMorphProgress.value = this.morphProgress;
+
+    // Mouse-driven camera parallax with soft inertia (lerp 0.06)
     this.mouse.lerp(this.targetMouse, 0.06);
     this.material.uniforms.uMouse.value.copy(this.mouse);
     this.material.uniforms.uTime.value = time;
 
-    // Gentle global rotation on the terrain for organic feel
-    this.points.rotation.z = Math.sin(time * 0.15) * 0.05 + this.mouse.x * 0.08;
-    this.points.rotation.x = -Math.PI * 0.38 + this.mouse.y * 0.05;
+    // Continuous slow planetary rotation
+    const morph = this.morphProgress;
+    this.points.rotation.z = (time * 0.04) * (1.0 - morph) + this.mouse.x * 0.07;
+    this.points.rotation.x = -Math.PI * 0.35 * (1.0 - morph * 0.3) + this.mouse.y * 0.05;
   }
 
   onResize() {
@@ -106,9 +146,7 @@ export class TerrainScene {
   }
 
   dispose() {
-    if (this.points) {
-      this.points.geometry.dispose();
-      this.points.material.dispose();
-    }
+    if (this.geometry) this.geometry.dispose();
+    if (this.material) this.material.dispose();
   }
 }
