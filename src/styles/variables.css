@@ -1,0 +1,38 @@
+:root {
+  /* Colors */
+  --bg-primary: #f2f1ee;
+  --bg-card: rgba(255, 255, 255, 0.72);
+  --bg-dark: #0f1013;
+  --bg-dark-card: #16181d;
+  --text-primary: #0d0e11;
+  --text-secondary: #575a64;
+  --text-muted: #8b8f9e;
+  --text-inverted: #f2f1ee;
+
+  /* Electric Accent (used sparingly for laser precision & high contrast) */
+  --accent-electric: #3b4cff;
+  --accent-electric-glow: rgba(59, 76, 255, 0.28);
+  --accent-electric-soft: rgba(59, 76, 255, 0.08);
+
+  /* Borders & Dividers */
+  --border-hairline: rgba(13, 14, 17, 0.10);
+  --border-light: rgba(13, 14, 17, 0.16);
+  --border-inverted: rgba(255, 255, 255, 0.12);
+
+  /* Typography */
+  --font-heading: 'Inter Tight', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'Space Mono', 'JetBrains Mono', SFMono-Regular, Menlo, Monaco, monospace;
+
+  /* Layout & Spacing */
+  --site-padding-x: clamp(1.25rem, 5vw, 4.5rem);
+  --section-gap: clamp(5rem, 12vh, 11rem);
+  --max-content-width: 1440px;
+  --border-radius-pill: 9999px;
+  --border-radius-card: 16px;
+
+  /* Transitions */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-fast: 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-normal: 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-slow: 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}

@@ -1,0 +1,91 @@
+/* Typography & Editorial Styles */
+@import url('https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap');
+
+/* Editorial Headings */
+.title-giant {
+  font-family: var(--font-heading);
+  font-size: clamp(2.75rem, 8vw, 7.5rem);
+  font-weight: 800;
+  line-height: 0.94;
+  letter-spacing: -0.04em;
+  text-transform: none;
+}
+
+.title-large {
+  font-family: var(--font-heading);
+  font-size: clamp(2.2rem, 5vw, 4.2rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.title-medium {
+  font-family: var(--font-heading);
+  font-size: clamp(1.4rem, 2.5vw, 2.2rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+/* Mono Micro-Labels */
+.micro-label {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.micro-label--accent {
+  color: var(--accent-electric);
+  font-weight: 700;
+}
+
+.micro-label::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+
+/* Editorial intro paragraph word-by-word reveal */
+.intro-statement {
+  font-family: var(--font-heading);
+  font-size: clamp(1.75rem, 3.8vw, 3.6rem);
+  font-weight: 500;
+  line-height: 1.22;
+  letter-spacing: -0.025em;
+  color: var(--text-muted);
+  max-width: 1100px;
+}
+
+.intro-statement .word {
+  display: inline-block;
+  color: var(--text-muted);
+  transition: color 0.3s ease;
+  will-change: color, opacity;
+}
+
+.intro-statement .word.is-active {
+  color: var(--text-primary);
+}
+
+.body-lead {
+  font-size: clamp(1.05rem, 1.4vw, 1.35rem);
+  line-height: 1.6;
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+
+.mono-readout {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+}
