@@ -249,8 +249,10 @@ export class Carousel {
         this.hudCoords.textContent = 'LAT: 34.0522° N | LON: 118.2437° W';
       } else if (scenario.id === 'flood-mapping') {
         this.hudCoords.textContent = 'LAT: 29.9511° N | LON: 90.0715° W';
-      } else {
+      } else if (scenario.id === 'infrastructure-collapse') {
         this.hudCoords.textContent = 'LAT: 37.7749° N | LON: 122.4194° W';
+      } else {
+        this.hudCoords.textContent = 'LAT: 46.8523° N | LON: 121.7603° W';
       }
     }
 
@@ -341,7 +343,10 @@ export class Carousel {
 
       // Filter presets for this scenario
       const matchedPresets = this.cachedPresets.filter(
-        p => p.scenario_id === scenario.id || p.scenario_id.includes(scenario.id)
+        p => p.scenario_id === scenario.id ||
+             p.scenario_id.includes(scenario.id) ||
+             scenario.id.includes(p.scenario_id) ||
+             (scenario.id.includes('landslide') && p.scenario_id.includes('landslide'))
       );
 
       const presetsToUse = matchedPresets.length > 0 ? matchedPresets : this.cachedPresets;
@@ -367,8 +372,14 @@ export class Carousel {
         this.selectPreset(presetsToUse[0]);
       }
     } catch (err) {
-      console.warn('Could not load backend presets, using fallback:', err);
-      this.presetsContainer.innerHTML = '<span class="micro-label" style="opacity: 0.5;">Presets offline</span>';
+      console.warn('Could not load backend presets, using procedural scenario tiles:', err);
+      if (this.presetsContainer) {
+        this.presetsContainer.innerHTML = '';
+        const btn = document.createElement('button');
+        btn.className = 'modal-preset-btn modal-preset-btn--active';
+        btn.textContent = `${scenario.title} (Procedural Demo Pair)`;
+        this.presetsContainer.appendChild(btn);
+      }
     }
   }
 

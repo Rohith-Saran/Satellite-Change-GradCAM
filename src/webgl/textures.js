@@ -1079,83 +1079,254 @@ export function generateDisasterReportJSON(scenarioId = 'building-damage', stats
   };
 }
 
-export function generateInfrastructureCanvas(width = 640, height = 420) {
+export function generateInfrastructureCanvasWithMode(mode = 't2', presetIndex = 0, width = 640, height = 420) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
+  const rngSeed = 55 + presetIndex * 31;
+  const rng = createPRNG(rngSeed);
+
+  const isT1 = (mode === 't1');
+  const isMask = (mode === 'mask');
+  const isHeatmap = (mode === 'heatmap');
 
   // Rocky gorge / canyon base
-  ctx.fillStyle = '#32373e';
+  ctx.fillStyle = isMask ? '#0a0b10' : '#32373e';
   ctx.fillRect(0, 0, width, height);
 
+  // Elevation contours in gorge
+  if (!isMask) {
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+    ctx.lineWidth = 1;
+    for (let c = 30; c < height; c += 40) {
+      ctx.beginPath();
+      ctx.moveTo(0, c);
+      ctx.bezierCurveTo(160, c - 15, 380, c + 15, width, c - 5);
+      ctx.stroke();
+    }
+  }
+
   // Deep canyon river
-  ctx.fillStyle = '#102233';
-  ctx.fillRect(0, 160, width, 100);
+  const riverY = 160;
+  const riverH = 100;
+  ctx.fillStyle = isMask ? '#081220' : '#102233';
+  ctx.fillRect(0, riverY, width, riverH);
 
-  // Dual-lane viaduct highway
-  ctx.fillStyle = '#616570';
-  ctx.fillRect(190, 0, 80, height);
+  // Highway viaduct coordinates
+  const deckX = 190;
+  const deckW = 80;
+  const breakY1 = 180;
+  const breakY2 = 240;
 
-  // Pier supports
-  [60, 140, 280, 360].forEach(py => {
-    ctx.fillStyle = '#22252a';
-    ctx.fillRect(180, py, 100, 14);
+  // Pier foundation supports
+  [50, 130, 270, 350].forEach(py => {
+    ctx.fillStyle = isMask ? '#141720' : '#22252a';
+    ctx.fillRect(deckX - 10, py, deckW + 20, 14);
   });
 
-  // COLLAPSED SPAN: Middle span over river is fractured
-  ctx.fillStyle = '#102233';
-  ctx.fillRect(190, 185, 80, 50);
+  // Viaduct Approaches: North & South
+  const drawDeckSection = (y1, y2) => {
+    ctx.fillStyle = isMask ? '#181b24' : '#616570';
+    ctx.fillRect(deckX, y1, deckW, y2 - y1);
 
-  // Broken concrete slabs in the water
-  ctx.fillStyle = '#4e525c';
-  ctx.save();
-  ctx.translate(210, 205);
-  ctx.rotate(0.2);
-  ctx.fillRect(-20, -10, 45, 25);
-  ctx.restore();
+    if (!isMask) {
+      // White dashed center divider
+      ctx.save();
+      ctx.strokeStyle = '#e6debd';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([8, 8]);
+      ctx.beginPath();
+      ctx.moveTo(deckX + deckW / 2, y1);
+      ctx.lineTo(deckX + deckW / 2, y2);
+      ctx.stroke();
+      ctx.restore();
 
-  // Amber hazard outline
-  ctx.strokeStyle = '#ffb300';
-  ctx.lineWidth = 2.5;
-  ctx.strokeRect(185, 175, 90, 70);
+      // Guard rails
+      ctx.strokeStyle = '#3a3d45';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(deckX, y1, deckW, y2 - y1);
+    }
+  };
 
-  // Detour warning markers
-  ctx.fillStyle = '#ff3333';
-  ctx.fillRect(200, 145, 60, 10);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 8px monospace';
-  ctx.fillText('ROAD SEVERED', 204, 153);
+  // North Approach
+  drawDeckSection(0, breakY1);
+  // South Approach
+  drawDeckSection(breakY2, height);
+
+  // Center Span (Crosses River)
+  if (isT1) {
+    // T1: INTACT bridge continues uninterrupted
+    drawDeckSection(breakY1, breakY2);
+
+    // Operational traffic indicators
+    ctx.fillStyle = '#4488ff';
+    ctx.fillRect(deckX + 18, 195, 12, 20);
+    ctx.fillStyle = '#e6debd';
+    ctx.fillRect(deckX + 50, 220, 12, 18);
+  } else {
+    // T2, Mask, or Heatmap: SEVERED center span
+    if (isMask) {
+      // AI Change Detection Mask: Electric Cyan fill & neon contour over collapsed span
+      ctx.save();
+      ctx.fillStyle = 'rgba(0, 240, 255, 0.82)';
+      ctx.fillRect(deckX - 2, breakY1, deckW + 4, breakY2 - breakY1);
+
+      // Dropped rubble mask in river
+      ctx.beginPath();
+      ctx.moveTo(deckX + 10, breakY1 + 15);
+      ctx.lineTo(deckX + deckW + 15, breakY1 + 35);
+      ctx.lineTo(deckX + deckW + 5, breakY2 + 20);
+      ctx.lineTo(deckX - 5, breakY2);
+      ctx.closePath();
+      ctx.fill();
+
+      // Neon glowing border
+      ctx.shadowColor = '#00f0ff';
+      ctx.shadowBlur = 14;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(deckX - 2, breakY1, deckW + 4, breakY2 - breakY1);
+      ctx.restore();
+    } else if (isHeatmap) {
+      // Grad-CAM Heatmap: Thermal attention gradient focused on structural shear
+      ctx.fillStyle = '#102233';
+      ctx.fillRect(deckX, breakY1, deckW, breakY2 - breakY1);
+
+      ctx.save();
+      const centerX = deckX + deckW / 2;
+      const centerY = (breakY1 + breakY2) / 2;
+      const rad = 130;
+      const grad = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, rad);
+      grad.addColorStop(0.0, 'rgba(255, 20, 20, 0.95)');    // Intense red core at collapse
+      grad.addColorStop(0.25, 'rgba(255, 160, 0, 0.85)');   // Orange/yellow
+      grad.addColorStop(0.55, 'rgba(0, 220, 255, 0.60)');   // Cyan
+      grad.addColorStop(0.85, 'rgba(0, 60, 180, 0.25)');    // Deep blue
+      grad.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, rad, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else {
+      // T2 Post-Disaster: Fractured span fallen into river
+      ctx.fillStyle = '#102233';
+      ctx.fillRect(deckX, breakY1, deckW, breakY2 - breakY1);
+
+      // Broken concrete slabs tilted in the water
+      ctx.fillStyle = '#4e525c';
+      ctx.save();
+      ctx.translate(deckX + 25, breakY1 + 25);
+      ctx.rotate(0.24);
+      ctx.fillRect(-15, -10, 48, 28);
+      ctx.strokeStyle = '#22252a';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(-15, -10, 48, 28);
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(deckX + 45, breakY2 - 15);
+      ctx.rotate(-0.18);
+      ctx.fillStyle = '#454952';
+      ctx.fillRect(-20, -8, 42, 22);
+      ctx.restore();
+
+      // Jagged fracture cracks at shear edges
+      ctx.strokeStyle = '#1b1d22';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(deckX, breakY1);
+      ctx.lineTo(deckX + 20, breakY1 + 6);
+      ctx.lineTo(deckX + 50, breakY1 - 4);
+      ctx.lineTo(deckX + deckW, breakY1 + 3);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(deckX, breakY2);
+      ctx.lineTo(deckX + 30, breakY2 - 5);
+      ctx.lineTo(deckX + 60, breakY2 + 4);
+      ctx.lineTo(deckX + deckW, breakY2 - 2);
+      ctx.stroke();
+
+      // Amber hazard outline
+      ctx.strokeStyle = '#ffb300';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(deckX - 6, breakY1 - 8, deckW + 12, (breakY2 - breakY1) + 16);
+
+      // Detour warning markers
+      ctx.fillStyle = '#ff3333';
+      ctx.fillRect(deckX + 10, breakY1 - 32, 60, 14);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('ROAD SEVERED', deckX + 14, breakY1 - 22);
+    }
+  }
 
   // HUD Top Bar
-  ctx.fillStyle = 'rgba(12, 13, 16, 0.84)';
+  ctx.fillStyle = 'rgba(12, 13, 16, 0.88)';
   ctx.fillRect(15, 15, width - 30, 32);
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
   ctx.lineWidth = 1;
   ctx.strokeRect(15, 15, width - 30, 32);
 
   ctx.font = 'bold 11px monospace';
-  ctx.fillStyle = '#ffb300';
-  ctx.fillText('TRANSIT LIFELINES // VIADUCT COLLAPSE', 28, 35);
+  if (isT1) {
+    ctx.fillStyle = '#2cd97b';
+    ctx.fillText('TRANSIT LIFELINES // INTACT VIADUCT BASELINE (T1)', 28, 35);
+  } else if (isMask) {
+    ctx.fillStyle = '#00f0ff';
+    ctx.fillText('AI CHANGE MASK // SEVERED LIFELINE DETECTION', 28, 35);
+  } else if (isHeatmap) {
+    ctx.fillStyle = '#ffaa00';
+    ctx.fillText('GRAD-CAM ATTENTION // STRUCTURAL BREAK SALIENCE', 28, 35);
+  } else {
+    ctx.fillStyle = '#ffb300';
+    ctx.fillText('TRANSIT LIFELINES // VIADUCT COLLAPSE (T2)', 28, 35);
+  }
+
   ctx.fillStyle = '#a0a3b1';
   ctx.font = '10px monospace';
-  ctx.fillText('OPTICAL HR | 37.7749° N, 122.4194° W', 310, 35);
+  ctx.fillText('OPTICAL HR | 37.7749° N, 122.4194° W', 340, 35);
 
   // Legend
-  ctx.fillStyle = 'rgba(12, 13, 16, 0.88)';
+  ctx.fillStyle = 'rgba(12, 13, 16, 0.90)';
   ctx.fillRect(15, height - 42, width - 30, 30);
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
   ctx.strokeRect(15, height - 42, width - 30, 30);
 
-  ctx.fillStyle = '#616570'; ctx.fillRect(30, height - 31, 9, 9);
-  ctx.fillStyle = '#ffffff'; ctx.font = '10px monospace';
-  ctx.fillText('OPERATIONAL SPAN', 46, height - 23);
+  if (isT1) {
+    ctx.fillStyle = '#616570'; ctx.fillRect(30, height - 31, 9, 9);
+    ctx.fillStyle = '#ffffff'; ctx.font = '10px monospace';
+    ctx.fillText('OPERATIONAL SPAN', 46, height - 23);
 
-  ctx.fillStyle = '#ffb300'; ctx.fillRect(180, height - 31, 9, 9);
-  ctx.fillStyle = '#ffffff'; ctx.fillText('COMPROMISED SECTOR', 196, height - 23);
+    ctx.fillStyle = '#2cd97b'; ctx.fillRect(200, height - 31, 9, 9);
+    ctx.fillStyle = '#ffffff'; ctx.fillText('CLEAR LOGISTICS ROUTE', 216, height - 23);
+  } else if (isMask) {
+    ctx.fillStyle = '#00f0ff'; ctx.fillRect(30, height - 31, 9, 9);
+    ctx.fillStyle = '#ffffff'; ctx.font = '10px monospace';
+    ctx.fillText('COLLAPSE MASK (ANOMALY)', 46, height - 23);
 
-  ctx.fillStyle = '#ff3333'; ctx.fillRect(350, height - 31, 9, 9);
-  ctx.fillStyle = '#ffffff'; ctx.fillText('SEVERED BRIDGE', 366, height - 23);
+    ctx.fillStyle = '#181b24'; ctx.fillRect(220, height - 31, 9, 9);
+    ctx.fillStyle = '#ffffff'; ctx.fillText('UNCHANGED ROADBED', 236, height - 23);
+  } else if (isHeatmap) {
+    ctx.fillStyle = '#ff2222'; ctx.fillRect(30, height - 31, 9, 9);
+    ctx.fillStyle = '#ffffff'; ctx.font = '10px monospace';
+    ctx.fillText('HIGH NEURAL FOCUS', 46, height - 23);
+
+    ctx.fillStyle = '#00ddff'; ctx.fillRect(200, height - 31, 9, 9);
+    ctx.fillStyle = '#ffffff'; ctx.fillText('DIFFUSE CONTEXT', 216, height - 23);
+  } else {
+    ctx.fillStyle = '#616570'; ctx.fillRect(30, height - 31, 9, 9);
+    ctx.fillStyle = '#ffffff'; ctx.font = '10px monospace';
+    ctx.fillText('OPERATIONAL SPAN', 46, height - 23);
+
+    ctx.fillStyle = '#ffb300'; ctx.fillRect(180, height - 31, 9, 9);
+    ctx.fillStyle = '#ffffff'; ctx.fillText('COMPROMISED SECTOR', 196, height - 23);
+
+    ctx.fillStyle = '#ff3333'; ctx.fillRect(350, height - 31, 9, 9);
+    ctx.fillStyle = '#ffffff'; ctx.fillText('SEVERED BRIDGE', 366, height - 23);
+  }
 
   ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
   ctx.fillText('[SYNTHETIC DEMO]', width - 140, height - 23);
@@ -1163,19 +1334,28 @@ export function generateInfrastructureCanvas(width = 640, height = 420) {
   return canvas;
 }
 
-export function generateLandslideCanvas(width = 640, height = 420) {
+export function generateInfrastructureCanvas(width = 640, height = 420) {
+  return generateInfrastructureCanvasWithMode('t2', 0, width, height);
+}
+
+export function generateLandslideCanvasWithMode(mode = 't2', presetIndex = 0, width = 640, height = 420) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
-  const rng = createPRNG(15);
+  const rngSeed = 15 + presetIndex * 41;
+  const rng = createPRNG(rngSeed);
+
+  const isT1 = (mode === 't1');
+  const isMask = (mode === 'mask');
+  const isHeatmap = (mode === 'heatmap');
 
   // Mountain forest canopy
-  ctx.fillStyle = '#2d3b28';
+  ctx.fillStyle = isMask ? '#080d08' : '#2d3b28';
   ctx.fillRect(0, 0, width, height);
 
   // Topographical elevation contours
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+  ctx.strokeStyle = isMask ? 'rgba(255, 255, 255, 0.03)' : 'rgba(255, 255, 255, 0.08)';
   ctx.lineWidth = 1;
   for (let c = 40; c < height; c += 35) {
     ctx.beginPath();
@@ -1184,80 +1364,201 @@ export function generateLandslideCanvas(width = 640, height = 420) {
     ctx.stroke();
   }
 
+  // Canopy texture dots if not mask
+  if (!isMask) {
+    for (let i = 0; i < 350; i++) {
+      const cx = rng() * width;
+      const cy = rng() * height;
+      const cr = 3 + rng() * 6;
+      ctx.fillStyle = rng() > 0.5 ? '#263322' : '#34432f';
+      ctx.beginPath();
+      ctx.arc(cx, cy, cr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
   // Mountain highway in valley
-  ctx.strokeStyle = '#5c5a54';
-  ctx.lineWidth = 10;
+  ctx.strokeStyle = isMask ? '#181e18' : '#5c5a54';
+  ctx.lineWidth = 11;
   ctx.beginPath();
   ctx.moveTo(0, 340);
   ctx.bezierCurveTo(200, 320, 420, 360, width, 330);
   ctx.stroke();
 
-  // Debris Flow Scar & Chute (Bare earth tearing through canopy)
-  ctx.save();
-  ctx.fillStyle = '#694e36';
-  ctx.beginPath();
-  ctx.moveTo(310, 30);
-  ctx.bezierCurveTo(280, 90, 240, 160, 250, 230);
-  ctx.bezierCurveTo(230, 280, 200, 320, 170, 350); // Deposition fan across highway
-  ctx.bezierCurveTo(260, 370, 380, 360, 360, 330);
-  ctx.bezierCurveTo(340, 270, 330, 200, 345, 140);
-  ctx.bezierCurveTo(350, 90, 340, 50, 310, 30);
-  ctx.closePath();
-  ctx.fill();
-
-  // Debris boulders and scree
-  for (let b = 0; b < 30; b++) {
-    ctx.fillStyle = rng() > 0.5 ? '#8f7760' : '#453526';
-    ctx.fillRect(220 + rng() * 120, 120 + rng() * 220, 4 + rng() * 4, 3 + rng() * 3);
+  if (!isMask) {
+    ctx.save();
+    ctx.strokeStyle = '#e6debd';
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath();
+    ctx.moveTo(0, 340);
+    ctx.bezierCurveTo(200, 320, 420, 360, width, 330);
+    ctx.stroke();
+    ctx.restore();
   }
 
-  // Geotechnical hazard boundary outline
-  ctx.strokeStyle = '#2cd97b';
-  ctx.lineWidth = 2.5;
-  ctx.stroke();
-  ctx.restore();
+  // Landslide Path Definition
+  const drawChutePath = () => {
+    ctx.beginPath();
+    ctx.moveTo(310, 30);
+    ctx.bezierCurveTo(280, 90, 240, 160, 250, 230);
+    ctx.bezierCurveTo(230, 280, 200, 320, 170, 350); // Deposition fan across highway
+    ctx.bezierCurveTo(260, 370, 380, 360, 360, 330);
+    ctx.bezierCurveTo(340, 270, 330, 200, 345, 140);
+    ctx.bezierCurveTo(350, 90, 340, 50, 310, 30);
+    ctx.closePath();
+  };
 
-  // Highway blockage alert
-  ctx.fillStyle = '#ff3333';
-  ctx.fillRect(230, 320, 80, 12);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 8px monospace';
-  ctx.fillText('HIGHWAY BURIED', 236, 329);
+  if (!isT1) {
+    if (isMask) {
+      // AI Change Mask: Electric Cyan polygon fill & neon glowing perimeter
+      ctx.save();
+      ctx.fillStyle = 'rgba(0, 240, 255, 0.84)';
+      drawChutePath();
+      ctx.fill();
+
+      ctx.shadowColor = '#00f0ff';
+      ctx.shadowBlur = 15;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.restore();
+    } else if (isHeatmap) {
+      // Grad-CAM Heatmap: Thermal salience along the scarp crown and road impact fan
+      ctx.save();
+      // Crown scarp heat
+      const grad1 = ctx.createRadialGradient(310, 70, 0, 310, 70, 110);
+      grad1.addColorStop(0.0, 'rgba(255, 20, 20, 0.95)');
+      grad1.addColorStop(0.3, 'rgba(255, 170, 0, 0.85)');
+      grad1.addColorStop(0.6, 'rgba(0, 220, 255, 0.55)');
+      grad1.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+      ctx.fillStyle = grad1;
+      ctx.beginPath();
+      ctx.arc(310, 70, 110, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Road deposition fan heat
+      const grad2 = ctx.createRadialGradient(270, 335, 0, 270, 335, 130);
+      grad2.addColorStop(0.0, 'rgba(255, 20, 20, 0.95)');
+      grad2.addColorStop(0.35, 'rgba(255, 170, 0, 0.85)');
+      grad2.addColorStop(0.7, 'rgba(0, 220, 255, 0.55)');
+      grad2.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+      ctx.fillStyle = grad2;
+      ctx.beginPath();
+      ctx.arc(270, 335, 130, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else {
+      // T2 Post-Disaster: Bare earth scar tearing down mountain
+      ctx.save();
+      ctx.fillStyle = '#694e36';
+      drawChutePath();
+      ctx.fill();
+
+      // Internal sediment striations
+      ctx.strokeStyle = '#4e3826';
+      ctx.lineWidth = 1.5;
+      for (let s = 60; s < 320; s += 25) {
+        ctx.beginPath();
+        ctx.moveTo(270 + Math.sin(s) * 30, s);
+        ctx.lineTo(290 + Math.cos(s) * 40, s + 22);
+        ctx.stroke();
+      }
+
+      // Debris boulders and scree
+      for (let b = 0; b < 35; b++) {
+        ctx.fillStyle = rng() > 0.5 ? '#8f7760' : '#453526';
+        ctx.fillRect(220 + rng() * 120, 120 + rng() * 220, 4 + rng() * 4, 3 + rng() * 3);
+      }
+
+      // Geotechnical hazard boundary outline
+      ctx.strokeStyle = '#2cd97b';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.restore();
+
+      // Highway blockage alert
+      ctx.fillStyle = '#ff3333';
+      ctx.fillRect(230, 320, 80, 12);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('HIGHWAY BURIED', 236, 329);
+    }
+  }
 
   // HUD Top Bar
-  ctx.fillStyle = 'rgba(12, 13, 16, 0.84)';
+  ctx.fillStyle = 'rgba(12, 13, 16, 0.88)';
   ctx.fillRect(15, 15, width - 30, 32);
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
   ctx.lineWidth = 1;
   ctx.strokeRect(15, 15, width - 30, 32);
 
   ctx.font = 'bold 11px monospace';
-  ctx.fillStyle = '#2cd97b';
-  ctx.fillText('GEOTECHNICAL HAZARD // SLOPE DETACHMENT', 28, 35);
+  if (isT1) {
+    ctx.fillStyle = '#2cd97b';
+    ctx.fillText('GEOTECHNICAL HAZARD // PRE-EVENT STABLE SLOPE (T1)', 28, 35);
+  } else if (isMask) {
+    ctx.fillStyle = '#00f0ff';
+    ctx.fillText('AI CHANGE MASK // LANDSLIDE RUNOUT MASK', 28, 35);
+  } else if (isHeatmap) {
+    ctx.fillStyle = '#ffaa00';
+    ctx.fillText('GRAD-CAM ATTENTION // MASS WASTING SALIENCE', 28, 35);
+  } else {
+    ctx.fillStyle = '#2cd97b';
+    ctx.fillText('GEOTECHNICAL HAZARD // SLOPE DETACHMENT (T2)', 28, 35);
+  }
+
   ctx.fillStyle = '#a0a3b1';
   ctx.font = '10px monospace';
-  ctx.fillText('SLOPE STABILITY SENSOR | 46.8523° N, 121.7603° W', 290, 35);
+  ctx.fillText('SLOPE STABILITY SENSOR | 46.8523° N, 121.7603° W', 310, 35);
 
   // Legend
-  ctx.fillStyle = 'rgba(12, 13, 16, 0.88)';
+  ctx.fillStyle = 'rgba(12, 13, 16, 0.90)';
   ctx.fillRect(15, height - 42, width - 30, 30);
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
   ctx.strokeRect(15, height - 42, width - 30, 30);
 
-  ctx.fillStyle = '#2d3b28'; ctx.fillRect(30, height - 31, 9, 9);
-  ctx.fillStyle = '#ffffff'; ctx.font = '10px monospace';
-  ctx.fillText('STABLE CANOPY', 46, height - 23);
+  if (isT1) {
+    ctx.fillStyle = '#2d3b28'; ctx.fillRect(30, height - 31, 9, 9);
+    ctx.fillStyle = '#ffffff'; ctx.font = '10px monospace';
+    ctx.fillText('STABLE CANOPY', 46, height - 23);
 
-  ctx.fillStyle = '#694e36'; ctx.fillRect(180, height - 31, 9, 9);
-  ctx.fillStyle = '#ffffff'; ctx.fillText('DEBRIS RUNOUT', 196, height - 23);
+    ctx.fillStyle = '#2cd97b'; ctx.fillRect(180, height - 31, 9, 9);
+    ctx.fillStyle = '#ffffff'; ctx.fillText('OPEN HIGHWAY CORRIDOR', 196, height - 23);
+  } else if (isMask) {
+    ctx.fillStyle = '#00f0ff'; ctx.fillRect(30, height - 31, 9, 9);
+    ctx.fillStyle = '#ffffff'; ctx.font = '10px monospace';
+    ctx.fillText('SLOPE FAILURE MASK', 46, height - 23);
 
-  ctx.fillStyle = '#2cd97b'; ctx.fillRect(350, height - 31, 9, 9);
-  ctx.fillStyle = '#ffffff'; ctx.fillText('FAILURE SCAR', 366, height - 23);
+    ctx.fillStyle = '#080d08'; ctx.fillRect(200, height - 31, 9, 9);
+    ctx.fillStyle = '#ffffff'; ctx.fillText('STABLE MOUNTAIN FOREST', 216, height - 23);
+  } else if (isHeatmap) {
+    ctx.fillStyle = '#ff2222'; ctx.fillRect(30, height - 31, 9, 9);
+    ctx.fillStyle = '#ffffff'; ctx.font = '10px monospace';
+    ctx.fillText('PRIMARY ACTIVATION (SCARP & ROAD)', 46, height - 23);
+
+    ctx.fillStyle = '#00ddff'; ctx.fillRect(280, height - 31, 9, 9);
+    ctx.fillStyle = '#ffffff'; ctx.fillText('UNIMPACTED TERRAIN', 296, height - 23);
+  } else {
+    ctx.fillStyle = '#2d3b28'; ctx.fillRect(30, height - 31, 9, 9);
+    ctx.fillStyle = '#ffffff'; ctx.font = '10px monospace';
+    ctx.fillText('STABLE CANOPY', 46, height - 23);
+
+    ctx.fillStyle = '#694e36'; ctx.fillRect(180, height - 31, 9, 9);
+    ctx.fillStyle = '#ffffff'; ctx.fillText('DEBRIS RUNOUT', 196, height - 23);
+
+    ctx.fillStyle = '#2cd97b'; ctx.fillRect(350, height - 31, 9, 9);
+    ctx.fillStyle = '#ffffff'; ctx.fillText('FAILURE SCAR', 366, height - 23);
+  }
 
   ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
   ctx.fillText('[SYNTHETIC DEMO]', width - 140, height - 23);
 
   return canvas;
+}
+
+export function generateLandslideCanvas(width = 640, height = 420) {
+  return generateLandslideCanvasWithMode('t2', 0, width, height);
 }
 
 export function generateBuildingDamageCanvas(isPostEvent = true, width = 640, height = 420) {
@@ -1294,8 +1595,15 @@ export function getScenarioModalData() {
   const fMask = generateFloodMappingCanvasWithMode('mask', 0).toDataURL('image/png');
   const fHeat = generateFloodMappingCanvasWithMode('heatmap', 0).toDataURL('image/png');
 
-  const infra = generateInfrastructureCanvas().toDataURL('image/png');
-  const slide = generateLandslideCanvas().toDataURL('image/png');
+  const iT1 = generateInfrastructureCanvasWithMode('t1', 0).toDataURL('image/png');
+  const iT2 = generateInfrastructureCanvasWithMode('t2', 0).toDataURL('image/png');
+  const iMask = generateInfrastructureCanvasWithMode('mask', 0).toDataURL('image/png');
+  const iHeat = generateInfrastructureCanvasWithMode('heatmap', 0).toDataURL('image/png');
+
+  const lT1 = generateLandslideCanvasWithMode('t1', 0).toDataURL('image/png');
+  const lT2 = generateLandslideCanvasWithMode('t2', 0).toDataURL('image/png');
+  const lMask = generateLandslideCanvasWithMode('mask', 0).toDataURL('image/png');
+  const lHeat = generateLandslideCanvasWithMode('heatmap', 0).toDataURL('image/png');
 
   return [
     {
@@ -1348,9 +1656,14 @@ export function getScenarioModalData() {
       id: 'infrastructure-collapse',
       title: 'Infrastructure & Transit Route Monitoring',
       tag: 'BRIDGES & TRANSIT // LIFELINE CORRIDORS',
-      badge: '[SYNTHETIC DEMO DATA // LIFELINE LOGISTICS]',
-      img: infra,
-      hasTimeToggle: false,
+      badge: '[SYNTHETIC DEMO // INTERACTIVE PLAYGROUND]',
+      img: iT2,
+      imgT1: iT1,
+      imgT2: iT2,
+      imgMask: iMask,
+      imgHeatmap: iHeat,
+      hasInteractivePlayground: true,
+      hasTimeToggle: true,
       desc: 'Continuous structural monitoring of critical highway viaducts, bridge spans, and primary logistics corridors. Compares optical high-resolution passes to immediately flag structural displacement, broken spans, and debris obstructions along critical supply channels.',
       helps: [
         'Pinpoints compromised bridge spans and severed highway segments before emergency logistics convoys are dispatched into dead-end disaster zones.',
@@ -1363,12 +1676,17 @@ export function getScenarioModalData() {
       ]
     },
     {
-      id: 'landslide-flow',
+      id: 'landslide-debris-flow',
       title: 'Landslide Scarp & Debris Flow Tracking',
       tag: 'GEOTECHNICAL HAZARD // SLOPE DETACHMENT',
-      badge: '[SYNTHETIC DEMO DATA // GEOTECHNICAL MONITORING]',
-      img: slide,
-      hasTimeToggle: false,
+      badge: '[SYNTHETIC DEMO // INTERACTIVE PLAYGROUND]',
+      img: lT2,
+      imgT1: lT1,
+      imgT2: lT2,
+      imgMask: lMask,
+      imgHeatmap: lHeat,
+      hasInteractivePlayground: true,
+      hasTimeToggle: true,
       desc: 'Detection and runout tracking of catastrophic slope detachments, mudflows, and rockslides across mountainous corridors. The model measures vegetation stripping and soil exposure signatures to trace flow chutes down to populated valley basins.',
       helps: [
         'Maps steep-slope detachment scarps and downslope runout tracks threatening mountain villages and transit arteries.',

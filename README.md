@@ -1,7 +1,39 @@
 # Explainable Satellite Change Detection for Disaster & Infrastructure Monitoring
-### Award-Style Immersive Creative WebGL Experience (College Mini Project)
+### AI for Earth Observation // Siamese Neural Networks & Grad-CAM Interpretability
 
-An editorial, interactive website showcasing bi-temporal satellite image change detection powered by deep Siamese neural networks and Grad-CAM interpretability. Inspired by high-end creative studio interaction design (such as *lusion.co*), featuring bespoke GLSL shaders, 3D particle terrain, Lenis smooth scrolling, contextual magnetic cursors, and responsive typography.
+An editorial, interactive WebGL application showcasing bi-temporal satellite image change detection powered by deep Siamese neural networks and Grad-CAM interpretability. Designed for high-stakes disaster response and critical infrastructure monitoring with custom GLSL shaders, 3D particle terrain, Lenis smooth scrolling, contextual magnetic cursors, and responsive typography.
+
+- **Live Frontend**: [https://satellite-change-grad-cam.vercel.app](https://satellite-change-grad-cam.vercel.app)
+- **Backend Service**: [https://satellite-change-gradcam.onrender.com](https://satellite-change-gradcam.onrender.com)
+- **GitHub Repository**: [https://github.com/Rohith-Saran/Explainable-Satellite-Change-Detection-for-Disaster-Infrastructure-Monitoring](https://github.com/Rohith-Saran/Explainable-Satellite-Change-Detection-for-Disaster-Infrastructure-Monitoring)
+- **Direct Inquiries & Contact**: [rohithsaran070@gmail.com](mailto:rohithsaran070@gmail.com)
+
+---
+
+## 🛰️ 4 Fully Interactive Operational Scenarios
+
+Every scenario includes a dedicated interactive playground modal with a bi-temporal comparison wiper slider, 5 analysis view modes (`Split Slider`, `T1 Pre-Disaster`, `T2 Post-Disaster`, `AI Change Mask`, `Grad-CAM Heatmap`), quick test presets, custom satellite raster uploads, and real-time backend pipeline execution:
+
+1. **Building Damage Assessment**:
+   - Automated rapid structural damage classification across residential and commercial cadastral blocks following earthquakes or hurricane strikes.
+   - Highlights pancake collapses vs. cosmetic roof damage with explainable attention heatmaps.
+2. **Flood Inundation & Hydrological Mapping**:
+   - Rapid boundary delineation of sudden inundation fronts across river basins, agricultural floodplains, and transit arteries.
+   - Separates genuine floodwaters from baseline soil moisture to safeguard emergency amphibious evacuation.
+3. **Infrastructure & Transit Route Monitoring**:
+   - Continuous structural monitoring of critical highway viaducts, canyon bridges, and primary supply lifelines.
+   - Pinpoints collapsed bridge spans, sheared expansion joints, and compromised foundations to prevent dead-end logistics dispatches.
+4. **Landslide Scarp & Debris Flow Tracking**:
+   - Detection and runout tracking of catastrophic slope detachments, mudflows, and rockslides across mountainous terrain.
+   - Identifies highway burial zones and river damming choke points that risk secondary flash floods.
+
+---
+
+## 🔊 Cinematic Audio Engine
+
+- High-fidelity soundtrack featuring **"Judas Kiss - Theme"** from the movie *O.M: Operation Mole* (composed by Sai Abhyankkar), available in high-performance `/audio/ambient.mp3` with WAV fallback.
+- Seamless loop with progressive volume fading (600ms easing curve) upon clicking the header audio toggle.
+- Built-in Web Audio API synthesizer fallback for full cross-browser compatibility across desktop and mobile devices.
 
 ---
 
@@ -9,7 +41,7 @@ An editorial, interactive website showcasing bi-temporal satellite image change 
 
 ### Prerequisites
 - Node.js (v18+ recommended)
-- Python 3.11+ (for the backend service)
+- Python 3.11+ (for the FastAPI backend)
 - npm or yarn / pnpm
 
 ### 1. Frontend Setup
@@ -32,7 +64,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-# Run pytest unit tests
+# Run pytest unit tests (20 passing tests)
 pytest -q
 
 # Start local FastAPI server on port 8000
@@ -65,7 +97,10 @@ Explainable-Satellite-Change-Detection-for-Disaster-Infrastructure-Monitoring/
 ├── package.json                    # Frontend dependencies (Three.js, GSAP, Lenis, Vite)
 ├── vite.config.js                  # Vite configuration & Rollup chunking rules
 ├── postcss.config.js               # PostCSS isolation configuration
-├── README.md                       # Documentation & customization guide
+├── README.md                       # Documentation & architecture guide
+├── public/
+│   └── audio/
+│       └── ambient.wav             # Bespoke seamless ambient telemetry soundtrack
 ├── backend/                        # FastAPI python backend service
 │   ├── app/
 │   │   ├── main.py                 # FastAPI app, CORS, error handlers
@@ -74,7 +109,7 @@ Explainable-Satellite-Change-Detection-for-Disaster-Infrastructure-Monitoring/
 │   │   ├── routers/                # health, scenarios, presets, predict, export, metrics
 │   │   └── services/               # preprocess, baseline, model, gradcam, render, geo, presets
 │   ├── scripts/                    # evaluate.py, train.py, make_presets.py
-│   ├── tests/                      # pytest test suite
+│   ├── tests/                      # pytest test suite (20 automated tests)
 │   ├── requirements.txt            # Python dependencies
 │   └── Dockerfile                  # Production container definition
 └── src/
@@ -83,7 +118,7 @@ Explainable-Satellite-Change-Detection-for-Disaster-Infrastructure-Monitoring/
     ├── styles/
     │   ├── variables.css           # Design tokens: #f2f1ee background, #3b4cff electric accent
     │   ├── reset.css               # Modern CSS reset & accessibility rules
-    │   ├── typography.css          # Inter Tight & Space Mono editorial typography
+    │   ├── typography.css          # Plus Jakarta Sans & Space Mono editorial typography
     │   ├── components.css          # Preloader, cursor, header, menu, buttons, HUD, modal
     │   ├── sections.css            # Hero, word reveal, pinned stage, pipeline, metrics, footer
     │   └── main.css                # Bundled style imports
@@ -94,7 +129,7 @@ Explainable-Satellite-Change-Detection-for-Disaster-Infrastructure-Monitoring/
     │   ├── SceneManager.js         # Single shared WebGL renderer, RAF loop, camera choreography
     │   ├── TerrainScene.js         # 3D particle grid reacting to mouse coordinates & noise
     │   ├── ChangeScene.js          # Interactive 3D plane displaying satellite detection shaders
-    │   └── textures.js             # Scenario textures generator & procedural demo data
+    │   └── textures.js             # Scenario procedural textures (Building, Flood, Infra, Landslide)
     ├── components/
     │   ├── Preloader.js            # 0-100 counter with clip-path curtain reveal
     │   ├── Cursor.js               # Custom dot + ring cursor with magnetic button physics
@@ -102,8 +137,8 @@ Explainable-Satellite-Change-Detection-for-Disaster-Infrastructure-Monitoring/
     │   ├── BeforeAfterSlider.js    # Draggable temporal divider handle with touch/keyboard support
     │   ├── ExplainabilityToggle.js # Mode switcher (Mask, Heatmap, Overlay) & dynamic captions
     │   ├── PipelineList.js         # 5 pipeline rows with cursor-following floating thumbnails
-    │   ├── Carousel.js             # Scenario carousel, backend predict runner & results modal
-    │   └── SoundToggle.js          # UI sound toggle with animated equalizer bars
+    │   ├── Carousel.js             # 4 disaster scenarios, interactive wiper & pipeline execution
+    │   └── SoundToggle.js          # Ambient audio engine with seamless loop & Web Audio fallback
     └── utils/
         ├── device.js               # WebGL detection, DPR capping, prefers-reduced-motion checks
         └── smoothScroll.js         # Lenis smooth scroll synchronized with GSAP ScrollTrigger
@@ -111,27 +146,22 @@ Explainable-Satellite-Change-Detection-for-Disaster-Infrastructure-Monitoring/
 
 ---
 
-## 🎨 5 Easiest Things to Customize
+## 🎨 System Customization Guide
 
 1. **Colors & Design Tokens** (`src/styles/variables.css`):
-   - Change `--bg-primary` (default `#f2f1ee`) for dark or alternate background.
-   - Change `--accent-electric` (default `#3b4cff`) to change the primary signature accent color (e.g., emerald `#00e599` or fiery orange `#ff5500`).
+   - Modify `--bg-primary` (default `#f2f1ee`) for alternate page tone.
+   - Modify `--accent-electric` (default `#3b4cff`) for brand accent styling.
 
-2. **Project Copy & Team Placeholders** (`index.html`):
-   - Update the team member names, academic guide, student IDs, and department in the `#team` section and footer.
-   - Adjust the hero tagline or intro statement paragraphs.
+2. **Metrics & Benchmark Values** (`src/main.js` & `backend/results/metrics.json`):
+   - When real experimental test numbers are evaluated via `backend/scripts/evaluate.py`, the backend automatically outputs real scores (Precision, Recall, F1, IoU) which dynamically populate the benchmark cards.
 
-3. **Metrics & Benchmark Values** (`index.html`):
-   - When real experimental test numbers are calculated (e.g. from the LEVIR-CD or WHU-CD benchmark datasets), replace the `--` placeholder values with real scores (e.g. `89.4%`).
-
-4. **WebGL Shader Intensity & Particle Density** (`src/shaders/terrainShaders.js` & `src/webgl/TerrainScene.js`):
-   - Modify `resolution = 150` in `TerrainScene.js` to change particle density.
-   - Tune `mouseLift` and `mouseWave` multipliers in `terrainVertexShader` to increase or decrease mouse wave responsiveness.
-
-5. **Satellite Scene Imagery & Resolution** (`src/webgl/textures.js`):
-   - Adjust canvas resolution (default `1024x1024`) or replace the procedural generation algorithms with real GeoTIFF / PNG satellite tiles when training datasets are imported.
+3. **Shader Parameters** (`src/shaders/changeMaskShaders.js` & `src/shaders/terrainShaders.js`):
+   - Fine-tune divider line width, pulse glow frequency, and Turbo false-color palette ramps in the GLSL fragment shaders.
 
 ---
 
-## ⚖️ Academic Honesty & Disclaimer
-All metrics currently display placeholder `--` tokens until formal model training and evaluation are completed. All satellite imagery, case studies, and team affiliations rendered on this site are procedural demonstration placeholders created specifically for this academic mini-project.
+## ⚖️ License & Contact
+- **Author**: Rohith Saran
+- **Contact Email**: [rohithsaran070@gmail.com](mailto:rohithsaran070@gmail.com)
+- **Repository**: [https://github.com/Rohith-Saran/Explainable-Satellite-Change-Detection-for-Disaster-Infrastructure-Monitoring](https://github.com/Rohith-Saran/Explainable-Satellite-Change-Detection-for-Disaster-Infrastructure-Monitoring)
+- **License**: MIT Open Source License. All procedural demo rasters and synthetic telemetry are provided for research and demonstration purposes.
