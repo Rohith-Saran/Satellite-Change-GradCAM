@@ -1310,19 +1310,6 @@ export function getScenarioModalData() {
       imgHeatmap: bHeat,
       hasInteractivePlayground: true,
       hasTimeToggle: true,
-      presets: [
-        { label: 'Preset 1: Urban Seismic Epicenter', idx: 0, destroyed: 18, damaged: 24, intact: 100, conf: '96.4%' },
-        { label: 'Preset 2: Suburban Cyclone Landfall', idx: 1, destroyed: 11, damaged: 19, intact: 112, conf: '94.8%' },
-        { label: 'Preset 3: Industrial Corridor Impact', idx: 2, destroyed: 9, damaged: 14, intact: 119, conf: '97.2%' }
-      ],
-      metrics: [
-        { label: 'TOTAL STRUCTURES ASSESSED', value: '142', badge: '100% CADASTRAL' },
-        { label: 'SEVERE COLLAPSE / DESTROYED', value: '18 (12.7%)', badge: 'HIGH RISK', alert: 'danger' },
-        { label: 'STRUCTURAL DAMAGE / CRACKED', value: '24 (16.9%)', badge: 'MODERATE', alert: 'warning' },
-        { label: 'INTACT / FUNCTIONAL', value: '100 (70.4%)', badge: 'HABITABLE', alert: 'success' },
-        { label: 'GRAD-CAM CONFIDENCE PEAK', value: '0.964', badge: 'VERIFIED' },
-        { label: 'EST. DEBRIS FOOTPRINT', value: '14,800 m²', badge: 'LOGISTICS' }
-      ],
       desc: 'Automated rapid damage classification across residential and commercial building blocks following catastrophic seismic shocks or hurricane strikes. The Siamese network cross-references pre-disaster building cadastral footprints against high-resolution post-event telemetry to categorize structural collapse levels.',
       helps: [
         'Rapidly scans wide-area satellite swaths within minutes to identify high-density structural collapse clusters for emergency urban search and rescue (USAR) units.',
@@ -1346,19 +1333,6 @@ export function getScenarioModalData() {
       imgHeatmap: fHeat,
       hasInteractivePlayground: true,
       hasTimeToggle: true,
-      presets: [
-        { label: 'Preset 1: River Basin Inundation', idx: 0, area: '4.82 km²', submergedRoads: '3.8 km', conf: '98.1%' },
-        { label: 'Preset 2: Coastal Storm Surge', idx: 1, area: '7.15 km²', submergedRoads: '5.2 km', conf: '97.6%' },
-        { label: 'Preset 3: Valley Dike Breach', idx: 2, area: '3.40 km²', submergedRoads: '2.1 km', conf: '98.8%' }
-      ],
-      metrics: [
-        { label: 'TOTAL INUNDATION EXTENT', value: '4.82 km²', badge: '482 HECTARES' },
-        { label: 'SUBMERGED TRANSIT CORRIDORS', value: '2 Bridges / 3.8 km', badge: 'BLOCKED', alert: 'danger' },
-        { label: 'AGRICULTURAL LAND IMPACTED', value: '3.15 km² (65.3%)', badge: 'HIGH LOSS', alert: 'warning' },
-        { label: 'MEAN SPECTRAL MNDWI INDEX', value: '+0.78', badge: 'WATER CONFIRMED', alert: 'success' },
-        { label: 'ISOLATED RESIDENTIAL CLUSTERS', value: '6 Pockets', badge: 'RESCUE PRIORITY' },
-        { label: 'EST. RECESSION TIMELINE', value: '36 - 48 Hours', badge: 'HYDROLOGY' }
-      ],
       desc: 'Rapid boundary delineation of sudden inundation fronts across river valleys, agricultural lowlands, and urban drainage corridors. The model isolates water spectral absorption differences to separate standing floodwaters from baseline moisture, mapping submerged road segments and isolated settlements.',
       helps: [
         'Delineates expanding water boundary perimeters across complex mixed agricultural and residential terrain to forecast downstream inundation trajectories.',

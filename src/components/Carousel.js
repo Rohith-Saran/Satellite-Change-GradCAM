@@ -2,12 +2,16 @@ import gsap from 'gsap';
 import {
   generateUseCaseImages,
   getScenarioModalData,
-  generateBuildingDamageCanvasWithMode,
-  generateFloodMappingCanvasWithMode,
-  generateDiffCanvasFromImages,
-  generateDisasterGeoJSON,
-  generateDisasterReportJSON
 } from '../webgl/textures.js';
+import {
+  getPresets,
+  getScenarios,
+  presetImageUrl,
+  predict,
+  exportGeoJson,
+  exportReport,
+  ApiError,
+} from '../api.js';
 
 export class Carousel {
   constructor(lenis = null) {
@@ -29,10 +33,12 @@ export class Carousel {
     this.modalHelpsList = document.querySelector('.modal-col__list--helps');
     this.modalLimitsList = document.querySelector('.modal-col__list--limits');
     this.modalBadge = document.querySelector('.modal-card__pill');
+    this.modalDisclaimer = document.querySelector('.modal-disclaimer-text');
 
     // Interactive Viewer & Playground Elements
     this.modalViewerTabs = document.querySelector('.modal-viewer-tabs');
     this.tabButtons = Array.from(document.querySelectorAll('.modal-mode-tab'));
+    this.heatmapTab = document.querySelector('.modal-mode-tab--heatmap');
     this.wiperContainer = document.querySelector('.modal-wiper-container');
     this.wiperImgAfter = document.querySelector('.modal-wiper__img-after');
     this.wiperClip = document.querySelector('.modal-wiper__clip');
@@ -52,20 +58,32 @@ export class Carousel {
     this.labelUploadT2 = document.getElementById('label-upload-t2');
     this.btnRunAnalysis = document.querySelector('.modal-run-analysis-btn');
 
+    // Error Banner
+    this.errorBanner = document.querySelector('.modal-error-banner');
+    this.errorText = document.querySelector('.modal-error-text');
+    this.errorRetryBtn = document.querySelector('.modal-error-retry-btn');
+
     // Dashboard & Exports
+    this.metricsEmpty = document.querySelector('.modal-metrics-empty');
     this.metricsGrid = document.querySelector('.modal-metrics-grid');
     this.btnExportGeoJSON = document.querySelector('.modal-export-geojson');
     this.btnExportReport = document.querySelector('.modal-export-report');
 
     // State
     this.scenarioData = [];
+    this.cachedPresets = null;
+    this.cachedScenarios = null;
     this.activeScenario = null;
+    this.selectedPresetId = null;
+    this.customT1File = null;
+    this.customT2File = null;
+    this.lastJobId = null;
+    this.isLoading = false;
     this.lastFocusedCard = null;
+
     this.activeView = 'split'; // 'split' | 't1' | 't2' | 'mask' | 'heatmap'
-    this.activePresetIdx = 0;
-    this.loadedImages = { t1: '', t2: '', mask: '', heatmap: '' };
-    this.customT1ImgEl = null;
-    this.customT2ImgEl = null;
+    this.loadedImages = { t1: '', t2: '', mask: '', heatmap: '', overlay: '' };
+    this.currentHeatmapType = 'difference_magnitude';
     this.isWiping = false;
     this.wiperPosition = 0.5;
 
@@ -82,7 +100,7 @@ export class Carousel {
   }
 
   init() {
-    // Populate procedural images and rich scenario data
+    // Populate procedural images and scenario base data
     const images = generateUseCaseImages();
     this.scenarioData = getScenarioModalData();
 
@@ -149,7 +167,7 @@ export class Carousel {
       });
     }
 
-    // Modal wheel scroll: stop propagation to prevent interference from Lenis
+    // Modal wheel scroll
     if (this.modalCard) {
       this.modalCard.addEventListener('wheel', (e) => {
         e.stopPropagation();
@@ -162,29 +180,22 @@ export class Carousel {
       }
     });
 
-    // Wire up Wiper Slider
+    // Setup interactive handlers
     this.setupWiperSlider();
-
-    // Wire up View Mode Tabs
     this.setupViewModeTabs();
-
-    // Wire up Custom Image Uploads
     this.setupImageUploads();
-
-    // Wire up Pipeline Run Button
     this.setupRunPipeline();
-
-    // Wire up File Exports (GeoJSON & JSON Report)
     this.setupExports();
+    this.setupErrorBanner();
 
     this.updateNavButtons();
   }
 
   /* =========================================================================
-     MODAL CONTROLS & INTERACTIVE PLAYGROUND
+     MODAL CONTROLS & API-DRIVEN PLAYGROUND
      ========================================================================= */
 
-  openModal(card) {
+  async openModal(card) {
     if (!this.modal) return;
     this.lastFocusedCard = card;
 
@@ -199,19 +210,39 @@ export class Carousel {
     const scenario = this.scenarioData[cardIdx] || this.scenarioData[0];
     this.activeScenario = scenario;
 
-    // Reset upload state
-    this.customT1ImgEl = null;
-    this.customT2ImgEl = null;
+    // Reset interaction state
+    this.selectedPresetId = null;
+    this.customT1File = null;
+    this.customT2File = null;
+    this.lastJobId = null;
+    this.hideError();
+
+    // Reset UI elements
     if (this.labelUploadT1) this.labelUploadT1.textContent = 'UPLOAD T1 (BEFORE)';
     if (this.labelUploadT2) this.labelUploadT2.textContent = 'UPLOAD T2 (AFTER)';
     if (this.inputUploadT1) this.inputUploadT1.value = '';
     if (this.inputUploadT2) this.inputUploadT2.value = '';
 
+    // Disable exports and run button initially
+    if (this.btnExportGeoJSON) this.btnExportGeoJSON.disabled = true;
+    if (this.btnExportReport) this.btnExportReport.disabled = true;
+    this.updateRunButtonState();
+
+    // Show empty results message
+    if (this.metricsEmpty) this.metricsEmpty.style.display = 'block';
+    if (this.metricsGrid) {
+      this.metricsGrid.style.display = 'none';
+      this.metricsGrid.innerHTML = '';
+    }
+
+    // Reset heatmap tab label
+    if (this.heatmapTab) this.heatmapTab.textContent = 'HEATMAP';
+
     // 3. Populate scenario text
     if (this.modalTitle) this.modalTitle.textContent = scenario.title;
     if (this.modalTag) this.modalTag.textContent = scenario.tag;
     if (this.modalDesc) this.modalDesc.textContent = scenario.desc;
-    if (this.modalBadge && scenario.badge) this.modalBadge.textContent = scenario.badge;
+    if (this.modalBadge) this.modalBadge.textContent = '[SYNTHETIC DEMO // INTERACTIVE PLAYGROUND]';
 
     if (this.hudCoords) {
       if (scenario.id === 'building-damage') {
@@ -237,32 +268,15 @@ export class Carousel {
         .join('');
     }
 
-    // 6. Check if scenario has interactive playground (Building Damage & Flood Mapping)
+    // 6. Check if scenario has interactive playground
     const isPlayground = scenario.hasInteractivePlayground;
     if (this.modalViewerTabs) this.modalViewerTabs.style.display = isPlayground ? 'block' : 'none';
     if (this.uploadDock) this.uploadDock.style.display = isPlayground ? 'block' : 'none';
-
-    if (isPlayground) {
-      this.activePresetIdx = 0;
-      this.renderPresetButtons(scenario);
-      this.loadPreset(0, false);
-    } else {
-      // Static image for other scenarios
-      this.loadedImages = {
-        t1: scenario.img,
-        t2: scenario.img,
-        mask: scenario.img,
-        heatmap: scenario.img
-      };
-      this.setViewMode('t2');
-      this.renderMetricsCards(scenario.metrics || []);
-    }
 
     // 7. Open modal overlay
     this.modal.classList.add('modal--open');
     this.modal.setAttribute('aria-hidden', 'false');
 
-    // Scroll modal card to top on open
     if (this.modalCard) {
       this.modalCard.scrollTop = 0;
     }
@@ -270,6 +284,9 @@ export class Carousel {
     if (this.modalCloseBtn) {
       setTimeout(() => this.modalCloseBtn.focus(), 60);
     }
+
+    // 8. Fetch remote presets & scenario metadata from backend
+    await this.loadRemotePresetsAndScenarios(scenario);
   }
 
   closeModal() {
@@ -277,7 +294,6 @@ export class Carousel {
     this.modal.classList.remove('modal--open');
     this.modal.setAttribute('aria-hidden', 'true');
 
-    // Unlock page scroll
     if (this.lenis) {
       this.lenis.start();
     }
@@ -289,124 +305,98 @@ export class Carousel {
   }
 
   /* =========================================================================
-     PRESETS & VIEW MODE HANDLING
+     BACKEND PRESETS & SCENARIO METADATA LOADING
      ========================================================================= */
 
-  renderPresetButtons(scenario) {
-    if (!this.presetsContainer || !scenario.presets) return;
+  async loadRemotePresetsAndScenarios(scenario) {
+    if (!this.presetsContainer) return;
 
-    this.presetsContainer.innerHTML = '';
-    scenario.presets.forEach((preset, idx) => {
-      const btn = document.createElement('button');
-      btn.className = `modal-preset-btn ${idx === 0 ? 'modal-preset-btn--active' : ''}`;
-      btn.textContent = preset.label;
-      btn.addEventListener('click', () => {
-        this.presetsContainer.querySelectorAll('.modal-preset-btn').forEach(b => b.classList.remove('modal-preset-btn--active'));
-        btn.classList.add('modal-preset-btn--active');
-        this.activePresetIdx = idx;
-        this.loadPreset(idx, true);
+    this.presetsContainer.innerHTML = '<span class="micro-label" style="opacity: 0.6;">Loading presets...</span>';
+
+    try {
+      if (!this.cachedPresets) {
+        this.cachedPresets = await getPresets();
+      }
+      if (!this.cachedScenarios) {
+        this.cachedScenarios = await getScenarios();
+      }
+
+      // Update scenario description, helps, and limits from API if available
+      const remoteScenario = this.cachedScenarios.find(s => s.id === scenario.id);
+      if (remoteScenario) {
+        if (remoteScenario.description && this.modalDesc) {
+          this.modalDesc.textContent = remoteScenario.description;
+        }
+        if (remoteScenario.how_the_model_helps && this.modalHelpsList) {
+          this.modalHelpsList.innerHTML = remoteScenario.how_the_model_helps
+            .map(h => `<li class="modal-list-item"><span>${h}</span></li>`)
+            .join('');
+        }
+        if (remoteScenario.limitations && this.modalLimitsList) {
+          this.modalLimitsList.innerHTML = remoteScenario.limitations
+            .map(l => `<li class="modal-list-item modal-list-item--limit"><span>${l}</span></li>`)
+            .join('');
+        }
+      }
+
+      // Filter presets for this scenario
+      const matchedPresets = this.cachedPresets.filter(
+        p => p.scenario_id === scenario.id || p.scenario_id.includes(scenario.id)
+      );
+
+      const presetsToUse = matchedPresets.length > 0 ? matchedPresets : this.cachedPresets;
+
+      this.presetsContainer.innerHTML = '';
+
+      presetsToUse.forEach((preset, idx) => {
+        const btn = document.createElement('button');
+        btn.className = `modal-preset-btn ${idx === 0 ? 'modal-preset-btn--active' : ''}`;
+        btn.textContent = preset.name;
+        btn.addEventListener('click', () => {
+          this.presetsContainer
+            .querySelectorAll('.modal-preset-btn')
+            .forEach(b => b.classList.remove('modal-preset-btn--active'));
+          btn.classList.add('modal-preset-btn--active');
+          this.selectPreset(preset);
+        });
+        this.presetsContainer.appendChild(btn);
       });
-      this.presetsContainer.appendChild(btn);
-    });
-  }
 
-  loadPreset(presetIdx, runAnimation = true) {
-    if (!this.activeScenario) return;
-
-    const id = this.activeScenario.id;
-    let t1, t2, mask, heatmap;
-
-    if (id === 'building-damage') {
-      t1 = generateBuildingDamageCanvasWithMode('t1', presetIdx).toDataURL('image/png');
-      t2 = generateBuildingDamageCanvasWithMode('t2', presetIdx).toDataURL('image/png');
-      mask = generateBuildingDamageCanvasWithMode('mask', presetIdx).toDataURL('image/png');
-      heatmap = generateBuildingDamageCanvasWithMode('heatmap', presetIdx).toDataURL('image/png');
-    } else if (id === 'flood-mapping') {
-      t1 = generateFloodMappingCanvasWithMode('t1', presetIdx).toDataURL('image/png');
-      t2 = generateFloodMappingCanvasWithMode('t2', presetIdx).toDataURL('image/png');
-      mask = generateFloodMappingCanvasWithMode('mask', presetIdx).toDataURL('image/png');
-      heatmap = generateFloodMappingCanvasWithMode('heatmap', presetIdx).toDataURL('image/png');
-    } else {
-      return;
-    }
-
-    this.loadedImages = { t1, t2, mask, heatmap };
-    this.customT1ImgEl = null;
-    this.customT2ImgEl = null;
-
-    if (runAnimation) {
-      this.triggerSimulatedInference(() => {
-        this.updatePresetMetrics(presetIdx);
-        this.setViewMode(this.activeView);
-      });
-    } else {
-      this.updatePresetMetrics(presetIdx);
-      this.setViewMode('split');
+      // Default to first preset
+      if (presetsToUse.length > 0) {
+        this.selectPreset(presetsToUse[0]);
+      }
+    } catch (err) {
+      console.warn('Could not load backend presets, using fallback:', err);
+      this.presetsContainer.innerHTML = '<span class="micro-label" style="opacity: 0.5;">Presets offline</span>';
     }
   }
 
-  updatePresetMetrics(presetIdx) {
-    if (!this.activeScenario) return;
+  selectPreset(preset) {
+    this.selectedPresetId = preset.id;
+    this.customT1File = null;
+    this.customT2File = null;
 
-    const id = this.activeScenario.id;
-    let metrics = [];
+    if (this.labelUploadT1) this.labelUploadT1.textContent = 'UPLOAD T1 (BEFORE)';
+    if (this.labelUploadT2) this.labelUploadT2.textContent = 'UPLOAD T2 (AFTER)';
 
-    if (id === 'building-damage') {
-      const presetData = [
-        { destroyed: '18 (12.7%)', damaged: '24 (16.9%)', intact: '100 (70.4%)', conf: '0.964', footprint: '14,800 m²' },
-        { destroyed: '11 (7.7%)', damaged: '19 (13.4%)', intact: '112 (78.9%)', conf: '0.948', footprint: '9,250 m²' },
-        { destroyed: '9 (6.3%)', damaged: '14 (9.9%)', intact: '119 (83.8%)', conf: '0.972', footprint: '7,100 m²' }
-      ];
-      const data = presetData[presetIdx] || presetData[0];
+    // Load preset image URLs from API
+    const t1Url = preset.t1_url || presetImageUrl(preset.id, 't1');
+    const t2Url = preset.t2_url || presetImageUrl(preset.id, 't2');
 
-      metrics = [
-        { label: 'TOTAL STRUCTURES ASSESSED', value: '142', badge: '100% CADASTRAL' },
-        { label: 'SEVERE COLLAPSE / DESTROYED', value: data.destroyed, badge: 'HIGH RISK', alert: 'danger' },
-        { label: 'STRUCTURAL DAMAGE / CRACKED', value: data.damaged, badge: 'MODERATE', alert: 'warning' },
-        { label: 'INTACT / FUNCTIONAL', value: data.intact, badge: 'HABITABLE', alert: 'success' },
-        { label: 'GRAD-CAM CONFIDENCE PEAK', value: data.conf, badge: 'VERIFIED' },
-        { label: 'EST. DEBRIS FOOTPRINT', value: data.footprint, badge: 'LOGISTICS' }
-      ];
-    } else if (id === 'flood-mapping') {
-      const presetData = [
-        { area: '4.82 km²', submerged: '3.8 km / 2 Bridges', agri: '3.15 km² (65.3%)', mndwi: '+0.78', time: '36-48 Hours' },
-        { area: '7.15 km²', submerged: '5.2 km / 3 Bridges', agri: '5.40 km² (75.5%)', mndwi: '+0.84', time: '48-72 Hours' },
-        { area: '3.40 km²', submerged: '2.1 km / 1 Bridge', agri: '2.10 km² (61.7%)', mndwi: '+0.72', time: '24-36 Hours' }
-      ];
-      const data = presetData[presetIdx] || presetData[0];
+    this.loadedImages.t1 = t1Url;
+    this.loadedImages.t2 = t2Url;
+    this.loadedImages.mask = '';
+    this.loadedImages.heatmap = '';
+    this.loadedImages.overlay = '';
 
-      metrics = [
-        { label: 'TOTAL INUNDATION EXTENT', value: data.area, badge: 'HECTARES ASSESSED' },
-        { label: 'SUBMERGED TRANSIT CORRIDORS', value: data.submerged, badge: 'BLOCKED', alert: 'danger' },
-        { label: 'AGRICULTURAL LAND IMPACTED', value: data.agri, badge: 'HIGH LOSS', alert: 'warning' },
-        { label: 'MEAN SPECTRAL MNDWI INDEX', value: data.mndwi, badge: 'WATER CONFIRMED', alert: 'success' },
-        { label: 'ISOLATED RESIDENTIAL CLUSTERS', value: '6 Pockets', badge: 'RESCUE PRIORITY' },
-        { label: 'EST. RECESSION TIMELINE', value: data.time, badge: 'HYDROLOGY' }
-      ];
-    }
-
-    this.renderMetricsCards(metrics);
+    this.setViewMode('split');
+    this.updateRunButtonState();
   }
 
-  renderMetricsCards(metrics) {
-    if (!this.metricsGrid) return;
-    this.metricsGrid.innerHTML = '';
-
-    metrics.forEach(m => {
-      const card = document.createElement('div');
-      card.className = 'modal-metric-card';
-
-      const alertClass = m.alert ? `modal-metric-badge--${m.alert}` : '';
-      card.innerHTML = `
-        <div class="modal-metric-header">
-          <span class="modal-metric-label">${m.label}</span>
-          ${m.badge ? `<span class="modal-metric-badge ${alertClass}">${m.badge}</span>` : ''}
-        </div>
-        <div class="modal-metric-value">${m.value}</div>
-      `;
-      this.metricsGrid.appendChild(card);
-    });
-  }
+  /* =========================================================================
+     VIEW MODE TABS & WIPER SLIDER
+     ========================================================================= */
 
   setupViewModeTabs() {
     this.tabButtons.forEach(btn => {
@@ -448,19 +438,18 @@ export class Carousel {
     } else if (view === 'mask') {
       this.wiperDivider.style.display = 'none';
       this.wiperClip.style.display = 'none';
-      this.wiperImgAfter.src = this.loadedImages.mask;
-      if (this.hudMode) this.hudMode.textContent = 'MODE: AI CADASTRAL CHANGE MASK';
+      this.wiperImgAfter.src = this.loadedImages.mask || this.loadedImages.t2;
+      if (this.hudMode) this.hudMode.textContent = 'MODE: AI CHANGE MASK';
     } else if (view === 'heatmap') {
       this.wiperDivider.style.display = 'none';
       this.wiperClip.style.display = 'none';
-      this.wiperImgAfter.src = this.loadedImages.heatmap;
-      if (this.hudMode) this.hudMode.textContent = 'MODE: GRAD-CAM NEURAL ATTENTION';
+      this.wiperImgAfter.src = this.loadedImages.heatmap || this.loadedImages.t2;
+      const label = this.currentHeatmapType === 'difference_magnitude'
+        ? 'DIFFERENCE MAGNITUDE (BASELINE)'
+        : 'GRAD-CAM NEURAL ATTENTION';
+      if (this.hudMode) this.hudMode.textContent = `MODE: ${label}`;
     }
   }
-
-  /* =========================================================================
-     WIPER SLIDER (MOUSE, TOUCH, KEYBOARD)
-     ========================================================================= */
 
   setupWiperSlider() {
     if (!this.wiperContainer || !this.wiperDivider) return;
@@ -495,7 +484,6 @@ export class Carousel {
     window.addEventListener('mouseup', onPointerUp);
     window.addEventListener('touchend', onPointerUp);
 
-    // Keyboard support for divider
     this.wiperDivider.setAttribute('tabindex', '0');
     this.wiperDivider.setAttribute('role', 'slider');
     this.wiperDivider.setAttribute('aria-label', 'Wiper split position');
@@ -526,31 +514,51 @@ export class Carousel {
   }
 
   /* =========================================================================
-     DUAL CUSTOM IMAGE UPLOADS & DYNAMIC INFERENCE PIPELINE
+     CUSTOM IMAGE UPLOADS & VALIDATION
      ========================================================================= */
 
   setupImageUploads() {
+    const MAX_SIZE = 15 * 1024 * 1024; // 15 MB
+    const VALID_EXTS = ['.png', '.jpg', '.jpeg', '.tif', '.tiff'];
+
+    const validateFile = (file) => {
+      if (!file) return 'No file selected.';
+      if (file.size > MAX_SIZE) {
+        return `File '${file.name}' is too large (${(file.size / (1024 * 1024)).toFixed(1)} MB). Maximum allowed is 15 MB.`;
+      }
+      const ext = '.' + file.name.split('.').pop().toLowerCase();
+      if (!VALID_EXTS.includes(ext) && !file.type.startsWith('image/')) {
+        return `Invalid file format for '${file.name}'. Allowed formats: PNG, JPG, TIFF.`;
+      }
+      return null;
+    };
+
     if (this.inputUploadT1) {
       this.inputUploadT1.addEventListener('change', (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
 
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          const img = new Image();
-          img.onload = () => {
-            this.customT1ImgEl = img;
-            this.loadedImages.t1 = ev.target.result;
-            if (this.labelUploadT1) {
-              const name = file.name.length > 12 ? `${file.name.slice(0, 10)}..` : file.name;
-              this.labelUploadT1.textContent = `✓ T1: ${name}`;
-            }
-            this.setViewMode(this.activeView);
-            this.checkAndHighlightRunButton();
-          };
-          img.src = ev.target.result;
-        };
-        reader.readAsDataURL(file);
+        const error = validateFile(file);
+        if (error) {
+          this.showError(error);
+          e.target.value = '';
+          return;
+        }
+
+        this.hideError();
+        this.customT1File = file;
+        this.selectedPresetId = null;
+
+        if (this.presetsContainer) {
+          this.presetsContainer.querySelectorAll('.modal-preset-btn').forEach(b => b.classList.remove('modal-preset-btn--active'));
+        }
+
+        const name = file.name.length > 14 ? `${file.name.slice(0, 11)}..` : file.name;
+        if (this.labelUploadT1) this.labelUploadT1.textContent = `✓ T1: ${name}`;
+
+        this.loadedImages.t1 = URL.createObjectURL(file);
+        this.setViewMode(this.activeView);
+        this.updateRunButtonState();
       });
     }
 
@@ -559,200 +567,265 @@ export class Carousel {
         const file = e.target.files?.[0];
         if (!file) return;
 
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          const img = new Image();
-          img.onload = () => {
-            this.customT2ImgEl = img;
-            this.loadedImages.t2 = ev.target.result;
-            if (this.labelUploadT2) {
-              const name = file.name.length > 12 ? `${file.name.slice(0, 10)}..` : file.name;
-              this.labelUploadT2.textContent = `✓ T2: ${name}`;
-            }
-            this.setViewMode(this.activeView);
-            this.checkAndHighlightRunButton();
-          };
-          img.src = ev.target.result;
-        };
-        reader.readAsDataURL(file);
+        const error = validateFile(file);
+        if (error) {
+          this.showError(error);
+          e.target.value = '';
+          return;
+        }
+
+        this.hideError();
+        this.customT2File = file;
+        this.selectedPresetId = null;
+
+        if (this.presetsContainer) {
+          this.presetsContainer.querySelectorAll('.modal-preset-btn').forEach(b => b.classList.remove('modal-preset-btn--active'));
+        }
+
+        const name = file.name.length > 14 ? `${file.name.slice(0, 11)}..` : file.name;
+        if (this.labelUploadT2) this.labelUploadT2.textContent = `✓ T2: ${name}`;
+
+        this.loadedImages.t2 = URL.createObjectURL(file);
+        this.setViewMode(this.activeView);
+        this.updateRunButtonState();
       });
     }
   }
 
-  checkAndHighlightRunButton() {
+  updateRunButtonState() {
     if (!this.btnRunAnalysis) return;
-    if (this.customT1ImgEl && this.customT2ImgEl) {
+
+    const canRun = Boolean(this.selectedPresetId || (this.customT1File && this.customT2File));
+    this.btnRunAnalysis.disabled = !canRun || this.isLoading;
+    this.btnRunAnalysis.setAttribute('aria-disabled', String(!canRun || this.isLoading));
+
+    if (canRun && !this.isLoading) {
       this.btnRunAnalysis.style.boxShadow = '0 0 16px rgba(59, 76, 255, 0.85)';
-      this.btnRunAnalysis.style.transform = 'scale(1.05)';
+    } else {
+      this.btnRunAnalysis.style.boxShadow = '';
     }
   }
+
+  /* =========================================================================
+     EXECUTE PIPELINE VIA REAL BACKEND API
+     ========================================================================= */
 
   setupRunPipeline() {
     if (!this.btnRunAnalysis) return;
 
     this.btnRunAnalysis.addEventListener('click', () => {
-      this.runAnalysisPipeline();
+      this.executeApiPipeline();
     });
   }
 
-  runAnalysisPipeline() {
-    this.triggerSimulatedInference(() => {
-      // Create image elements if only data URLs exist
-      const t1Img = this.customT1ImgEl || this.createImageFromSrc(this.loadedImages.t1);
-      const t2Img = this.customT2ImgEl || this.createImageFromSrc(this.loadedImages.t2);
+  async executeApiPipeline() {
+    if (this.isLoading) return;
+    this.isLoading = true;
+    this.hideError();
+    this.updateRunButtonState();
 
-      const maskCanvas = generateDiffCanvasFromImages(t1Img, t2Img, 'mask');
-      const heatmapCanvas = generateDiffCanvasFromImages(t1Img, t2Img, 'heatmap');
+    // Show scanner HUD with sleep/warmup message
+    if (this.scanHud && this.scanText) {
+      this.scanHud.style.display = 'flex';
+      this.scanText.textContent = 'WAKING UP SERVER... FIRST REQUEST CAN TAKE UP TO A MINUTE';
+    }
 
-      this.loadedImages.mask = maskCanvas.toDataURL('image/png');
-      this.loadedImages.heatmap = heatmapCanvas.toDataURL('image/png');
+    try {
+      const response = await predict({
+        t1: this.customT1File,
+        t2: this.customT2File,
+        presetId: this.selectedPresetId,
+        threshold: 0.5,
+        align: true,
+        explain: true,
+      });
 
-      // Compute quantified disaster impact from real pixel difference
-      const stats = this.computeDisasterStatsFromDiff(maskCanvas);
-      this.renderMetricsCards(stats);
+      this.lastJobId = response.job_id;
 
-      // Default to change mask or split view to show results
+      // Format Base64 images with proper data URI prefix
+      const formatB64 = (b64) => {
+        if (!b64) return '';
+        return b64.startsWith('data:') ? b64 : `data:image/png;base64,${b64}`;
+      };
+
+      this.loadedImages.mask = formatB64(response.mask_png_base64);
+      this.loadedImages.heatmap = formatB64(response.heatmap_png_base64);
+      this.loadedImages.overlay = formatB64(response.overlay_png_base64);
+
+      // Label heatmap tab strictly according to returned heatmap_type
+      this.currentHeatmapType = response.heatmap_type;
+      if (this.heatmapTab) {
+        if (response.heatmap_type === 'difference_magnitude') {
+          this.heatmapTab.textContent = 'Difference magnitude (baseline)';
+        } else {
+          this.heatmapTab.textContent = 'Grad-CAM Neural Attention';
+        }
+      }
+
+      // Update mode badge
+      if (this.modalBadge) {
+        const modeLabel = response.mode === 'model' ? 'MODEL MODE (SIAMESE + GRAD-CAM)' : 'BASELINE MODE (DIFFERENCE)';
+        this.modalBadge.textContent = `[API: ${modeLabel}]`;
+      }
+
+      // Update disclaimer text
+      if (this.modalDisclaimer && response.disclaimer) {
+        this.modalDisclaimer.textContent = `[${response.disclaimer.toUpperCase()}]`;
+      }
+
+      // Render actual quantitative metrics returned by the API
+      this.renderApiResultsDashboard(response);
+
+      // Enable export buttons
+      if (this.btnExportGeoJSON) this.btnExportGeoJSON.disabled = false;
+      if (this.btnExportReport) this.btnExportReport.disabled = false;
+
+      // Switch to AI Change Mask view
       this.tabButtons.forEach(b => b.classList.remove('modal-mode-tab--active'));
       const maskTab = this.tabButtons.find(b => b.getAttribute('data-view') === 'mask');
       if (maskTab) maskTab.classList.add('modal-mode-tab--active');
       this.setViewMode('mask');
 
-      if (this.btnRunAnalysis) {
-        this.btnRunAnalysis.style.boxShadow = '';
-        this.btnRunAnalysis.style.transform = '';
-      }
+    } catch (err) {
+      console.error('Pipeline execution failed:', err);
+      this.showError(err.message || 'Pipeline failed to process images. Please try again.');
+    } finally {
+      this.isLoading = false;
+      if (this.scanHud) this.scanHud.style.display = 'none';
+      this.updateRunButtonState();
+    }
+  }
+
+  renderApiResultsDashboard(response) {
+    if (!this.metricsGrid) return;
+
+    if (this.metricsEmpty) this.metricsEmpty.style.display = 'none';
+    this.metricsGrid.style.display = 'grid';
+    this.metricsGrid.innerHTML = '';
+
+    const stats = response.stats || {};
+    const timings = response.timings_ms || {};
+    const totalTimeMs = (
+      (timings.preprocess || 0) +
+      (timings.inference || 0) +
+      (timings.explain || 0) +
+      (timings.render || 0)
+    ).toFixed(0);
+
+    const cards = [
+      {
+        label: 'CHANGED FRACTION',
+        value: `${stats.changed_percent ?? '--'}%`,
+        badge: response.mode ? response.mode.toUpperCase() : 'VERIFIED',
+        alert: stats.changed_percent > 10 ? 'danger' : 'warning',
+      },
+      {
+        label: 'CHANGED PIXELS',
+        value: stats.changed_pixels != null ? `${stats.changed_pixels.toLocaleString()} px` : '--',
+        badge: 'EXACT PIXEL COUNT',
+      },
+      {
+        label: 'IDENTIFIED CLUSTERS',
+        value: stats.num_regions != null ? `${stats.num_regions} regions` : '--',
+        badge: 'CONTOURS',
+        alert: 'success',
+      },
+      {
+        label: 'CO-REGISTRATION',
+        value: response.alignment?.applied ? response.alignment.method : 'Bypassed / None',
+        badge: response.alignment?.applied ? 'ALIGNED' : 'RAW PASS',
+      },
+      {
+        label: 'PIPELINE LATENCY',
+        value: `${timings.inference ?? '--'} ms inference`,
+        badge: `${totalTimeMs} ms TOTAL`,
+      },
+      {
+        label: 'IMAGE RESOLUTION',
+        value: response.image_size ? `${response.image_size.width} × ${response.image_size.height}` : '--',
+        badge: 'TELEMETRY',
+      },
+    ];
+
+    cards.forEach(c => {
+      const cardEl = document.createElement('div');
+      cardEl.className = 'modal-metric-card';
+      const alertClass = c.alert ? `modal-metric-badge--${c.alert}` : '';
+      cardEl.innerHTML = `
+        <div class="modal-metric-header">
+          <span class="modal-metric-label">${c.label}</span>
+          ${c.badge ? `<span class="modal-metric-badge ${alertClass}">${c.badge}</span>` : ''}
+        </div>
+        <div class="modal-metric-value">${c.value}</div>
+      `;
+      this.metricsGrid.appendChild(cardEl);
     });
   }
 
-  createImageFromSrc(src) {
-    const img = new Image();
-    img.src = src;
-    return img;
+  /* =========================================================================
+     ERROR BANNER HANDLING
+     ========================================================================= */
+
+  setupErrorBanner() {
+    if (this.errorRetryBtn) {
+      this.errorRetryBtn.addEventListener('click', () => {
+        this.hideError();
+        this.executeApiPipeline();
+      });
+    }
   }
 
-  triggerSimulatedInference(onComplete) {
-    if (!this.scanHud || !this.scanText) {
-      if (onComplete) onComplete();
-      return;
-    }
-
-    this.scanHud.style.display = 'flex';
-    const steps = [
-      '🛰️ COREGISTERING BI-TEMPORAL ORBITAL PASSES...',
-      '🧠 EXTRACTING SIAMESE RESNET-50 BOTTLENECK FEATURES...',
-      '⚡ COMPUTING GRAD-CAM ATTENTION GRADIENTS...',
-      '📐 DELINEATING CADASTRAL DAMAGE BOUNDARY VECTORS...'
-    ];
-
-    let stepIdx = 0;
-    this.scanText.textContent = steps[0];
-
-    const interval = setInterval(() => {
-      stepIdx++;
-      if (stepIdx < steps.length) {
-        this.scanText.textContent = steps[stepIdx];
-      } else {
-        clearInterval(interval);
-        this.scanHud.style.display = 'none';
-        if (onComplete) onComplete();
-      }
-    }, 220);
+  showError(message) {
+    if (!this.errorBanner || !this.errorText) return;
+    this.errorText.textContent = message;
+    this.errorBanner.style.display = 'flex';
   }
 
-  computeDisasterStatsFromDiff(maskCanvas) {
-    const ctx = maskCanvas.getContext('2d');
-    const { width, height } = maskCanvas;
-    const imgData = ctx.getImageData(0, 0, width, height).data;
-
-    let changedCount = 0;
-    const totalPixels = width * height;
-
-    for (let i = 0; i < imgData.length; i += 16) {
-      const r = imgData[i];
-      const g = imgData[i + 1];
-      const b = imgData[i + 2];
-      // Changed pixels have high color deviation
-      if (r > 150 || (b > 160 && g > 100)) {
-        changedCount++;
-      }
-    }
-
-    const ratio = Math.min(0.85, Math.max(0.08, (changedCount * 4) / totalPixels));
-    const isFlood = this.activeScenario?.id === 'flood-mapping';
-
-    if (isFlood) {
-      const extent = (ratio * 12.5).toFixed(2);
-      const submerged = (ratio * 6.8).toFixed(1);
-      const agri = (ratio * 8.4).toFixed(2);
-      return [
-        { label: 'TOTAL INUNDATION EXTENT', value: `${extent} km²`, badge: 'REAL-TIME PIXEL DIFF' },
-        { label: 'SUBMERGED TRANSIT CORRIDORS', value: `${submerged} km`, badge: 'ALERT', alert: 'danger' },
-        { label: 'AGRICULTURAL LAND IMPACTED', value: `${agri} km²`, badge: 'ESTIMATED', alert: 'warning' },
-        { label: 'MEAN SPECTRAL MNDWI INDEX', value: `+${(0.65 + ratio * 0.3).toFixed(2)}`, badge: 'VERIFIED', alert: 'success' },
-        { label: 'PIXEL CHANGE RATIO', value: `${(ratio * 100).toFixed(1)}%`, badge: 'INFERENCE' },
-        { label: 'EST. RECESSION TIMELINE', value: `${Math.round(24 + ratio * 48)} Hours`, badge: 'HYDROLOGY' }
-      ];
-    } else {
-      const total = 142;
-      const destroyed = Math.max(2, Math.round(total * ratio * 0.6));
-      const damaged = Math.max(3, Math.round(total * ratio * 0.4));
-      const intact = Math.max(0, total - destroyed - damaged);
-      const footprint = (destroyed * 740 + damaged * 220).toLocaleString();
-
-      return [
-        { label: 'TOTAL STRUCTURES ASSESSED', value: `${total}`, badge: 'CADASTRAL OVERLAY' },
-        { label: 'SEVERE COLLAPSE / DESTROYED', value: `${destroyed} (${((destroyed / total) * 100).toFixed(1)}%)`, badge: 'CRITICAL', alert: 'danger' },
-        { label: 'STRUCTURAL DAMAGE / CRACKED', value: `${damaged} (${((damaged / total) * 100).toFixed(1)}%)`, badge: 'MODERATE', alert: 'warning' },
-        { label: 'INTACT / FUNCTIONAL', value: `${intact} (${((intact / total) * 100).toFixed(1)}%)`, badge: 'HABITABLE', alert: 'success' },
-        { label: 'GRAD-CAM CONFIDENCE PEAK', value: (0.92 + Math.min(0.07, ratio)).toFixed(3), badge: 'VERIFIED' },
-        { label: 'EST. DEBRIS FOOTPRINT', value: `${footprint} m²`, badge: 'LOGISTICS' }
-      ];
+  hideError() {
+    if (this.errorBanner) {
+      this.errorBanner.style.display = 'none';
     }
   }
 
   /* =========================================================================
-     EXPORTS: GEOJSON MASK & JSON DAMAGE REPORT
+     REAL FILE EXPORTS (GEOJSON & REPORT DOWNLOADS)
      ========================================================================= */
 
   setupExports() {
     if (this.btnExportGeoJSON) {
-      this.btnExportGeoJSON.addEventListener('click', () => {
-        const scenarioId = this.activeScenario?.id || 'disaster-monitoring';
-        const geojson = generateDisasterGeoJSON(scenarioId);
-        this.downloadFile(
-          JSON.stringify(geojson, null, 2),
-          `satellite_change_detection_${scenarioId}_vector_mask.geojson`,
-          'application/geo+json'
-        );
+      this.btnExportGeoJSON.addEventListener('click', async () => {
+        if (!this.lastJobId) return;
+        try {
+          const blob = await exportGeoJson(this.lastJobId);
+          this.triggerBrowserDownload(blob, `change_vectors_${this.lastJobId}.geojson`);
+        } catch (err) {
+          this.showError('Failed to download GeoJSON mask: ' + err.message);
+        }
       });
     }
 
     if (this.btnExportReport) {
-      this.btnExportReport.addEventListener('click', () => {
-        const scenarioId = this.activeScenario?.id || 'disaster-monitoring';
-        const report = generateDisasterReportJSON(scenarioId, {
-          scenario_title: this.activeScenario?.title,
-          active_view: this.activeView,
-          export_time: new Date().toISOString()
-        });
-        this.downloadFile(
-          JSON.stringify(report, null, 2),
-          `satellite_explainability_assessment_report_${scenarioId}.json`,
-          'application/json'
-        );
+      this.btnExportReport.addEventListener('click', async () => {
+        if (!this.lastJobId) return;
+        try {
+          const result = await exportReport(this.lastJobId);
+          const blob = result instanceof Blob ? result : new Blob([JSON.stringify(result, null, 2)], { type: 'application/json' });
+          this.triggerBrowserDownload(blob, `assessment_report_${this.lastJobId}.json`);
+        } catch (err) {
+          this.showError('Failed to download assessment report: ' + err.message);
+        }
       });
     }
   }
 
-  downloadFile(content, fileName, contentType) {
-    const blob = new Blob([content], { type: contentType });
+  triggerBrowserDownload(blob, filename) {
     const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = fileName;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
     URL.revokeObjectURL(url);
   }
 

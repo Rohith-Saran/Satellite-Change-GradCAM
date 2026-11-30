@@ -24,11 +24,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
 
-  <script type="module" crossorigin src="/assets/index-UDaUYJ4S.js"></script>
+  <script type="module" crossorigin src="/assets/index-Bhq3vpEC.js"></script>
   <link rel="modulepreload" crossorigin href="/assets/gsap-CWHrmnoq.js">
   <link rel="modulepreload" crossorigin href="/assets/three-emFYABcA.js">
   <link rel="modulepreload" crossorigin href="/assets/lenis-Jda8asus.js">
-  <link rel="stylesheet" crossorigin href="/assets/index-BYGte9xt.css">
+  <link rel="stylesheet" crossorigin href="/assets/index-Bw4kmGMW.css">
 </head>
 <body>
 
@@ -76,6 +76,12 @@
     </a>
 
     <div class="header-actions">
+      <!-- API Status Chip -->
+      <div id="api-status-chip" class="api-status-chip api-status-chip--waking" aria-live="polite">
+        <span class="api-status-dot" aria-hidden="true"></span>
+        <span class="api-status-label">API waking up...</span>
+      </div>
+
       <!-- Web Audio ambient sound toggle -->
       <button class="sound-toggle" data-magnetic aria-pressed="false" aria-label="Toggle ambient sound">
         <div class="sound-bars" aria-hidden="true">
@@ -522,7 +528,7 @@
         </div>
 
         <div class="metrics-disclaimer">
-          <span>NOTICE: DEMO / PLACEHOLDER METRICS. REAL NUMBERS AWAIT OFFICIAL DATASET VALIDATION.</span>
+          <span id="metrics-dataset-note">NOTICE: DEMO / PLACEHOLDER METRICS. REAL NUMBERS AWAIT OFFICIAL DATASET VALIDATION.</span>
         </div>
 
         <div class="metrics-grid">
@@ -531,8 +537,8 @@
               <span class="micro-label">PRIMARY METRIC</span>
               <h3 class="title-medium" style="margin-top: 0.5rem;">Precision</h3>
             </div>
-            <div class="metric-card__value">--</div>
-            <div class="metric-card__sub">PENDING TEST RUN ON OVERSAMPLED DATASET</div>
+            <div class="metric-card__value" id="metric-precision">--</div>
+            <div class="metric-card__sub" id="metric-sub-precision">NO EVALUATION RUN YET</div>
           </div>
 
           <div class="metric-card">
@@ -540,8 +546,8 @@
               <span class="micro-label">SENSITIVITY</span>
               <h3 class="title-medium" style="margin-top: 0.5rem;">Recall</h3>
             </div>
-            <div class="metric-card__value">--</div>
-            <div class="metric-card__sub">CRITICAL FOR CAPTURING ALL DISASTER SITES</div>
+            <div class="metric-card__value" id="metric-recall">--</div>
+            <div class="metric-card__sub" id="metric-sub-recall">NO EVALUATION RUN YET</div>
           </div>
 
           <div class="metric-card">
@@ -549,8 +555,8 @@
               <span class="micro-label">HARMONIC MEAN</span>
               <h3 class="title-medium" style="margin-top: 0.5rem;">F1-Score</h3>
             </div>
-            <div class="metric-card__value">--</div>
-            <div class="metric-card__sub">BALANCED ACCURACY ACROSS EXTREME CLASS IMBALANCE</div>
+            <div class="metric-card__value" id="metric-f1">--</div>
+            <div class="metric-card__sub" id="metric-sub-f1">NO EVALUATION RUN YET</div>
           </div>
 
           <div class="metric-card">
@@ -558,8 +564,8 @@
               <span class="micro-label">SEGMENTATION OVERLAP</span>
               <h3 class="title-medium" style="margin-top: 0.5rem;">Mean IoU</h3>
             </div>
-            <div class="metric-card__value">--</div>
-            <div class="metric-card__sub">INTERSECTION OVER UNION ON DAMAGE POLYGONS</div>
+            <div class="metric-card__value" id="metric-iou">--</div>
+            <div class="metric-card__sub" id="metric-sub-iou">NO EVALUATION RUN YET</div>
           </div>
         </div>
       </div>
@@ -746,7 +752,7 @@
           <button class="modal-mode-tab" data-view="t1">T1: PRE-DISASTER</button>
           <button class="modal-mode-tab" data-view="t2">T2: POST-DISASTER</button>
           <button class="modal-mode-tab" data-view="mask">AI CHANGE MASK</button>
-          <button class="modal-mode-tab" data-view="heatmap">GRAD-CAM HEATMAP</button>
+          <button class="modal-mode-tab modal-mode-tab--heatmap" data-view="heatmap">GRAD-CAM HEATMAP</button>
         </div>
       </div>
 
@@ -770,7 +776,7 @@
           <div class="modal-scan-laser"></div>
           <div class="modal-scan-status">
             <span class="scan-spinner"></span>
-            <span class="scan-text">COREGISTERING BI-TEMPORAL PASSES...</span>
+            <span class="scan-text">Waking up server... first request can take up to a minute</span>
           </div>
         </div>
 
@@ -797,20 +803,27 @@
             <label class="modal-file-btn" for="modal-upload-t1">
               <span class="upload-icon">↑</span>
               <span class="upload-label" id="label-upload-t1">UPLOAD T1 (BEFORE)</span>
-              <input type="file" id="modal-upload-t1" accept="image/*" class="visually-hidden" />
+              <input type="file" id="modal-upload-t1" accept=".png,.jpg,.jpeg,.tif,.tiff,image/png,image/jpeg,image/tiff" class="visually-hidden" />
             </label>
 
             <label class="modal-file-btn" for="modal-upload-t2">
               <span class="upload-icon">↑</span>
               <span class="upload-label" id="label-upload-t2">UPLOAD T2 (AFTER)</span>
-              <input type="file" id="modal-upload-t2" accept="image/*" class="visually-hidden" />
+              <input type="file" id="modal-upload-t2" accept=".png,.jpg,.jpeg,.tif,.tiff,image/png,image/jpeg,image/tiff" class="visually-hidden" />
             </label>
 
-            <button class="modal-run-analysis-btn">
+            <button class="modal-run-analysis-btn" disabled aria-disabled="true">
               <span>⚡ RUN PIPELINE</span>
             </button>
           </div>
         </div>
+      </div>
+
+      <!-- Inline Error Banner -->
+      <div class="modal-error-banner" style="display: none;" role="alert">
+        <span class="modal-error-icon">⚠</span>
+        <span class="modal-error-text"></span>
+        <button class="modal-error-retry-btn" type="button">RETRY</button>
       </div>
 
       <div class="modal-card__body">
@@ -821,10 +834,13 @@
         <div class="modal-metrics-dashboard">
           <h4 class="modal-dashboard-title">
             <span class="dash-dot" aria-hidden="true"></span>
-            AI IMPACT ASSESSMENT & QUANTIFIED ANALYTICS
+            Results from this run
           </h4>
-          <div class="modal-metrics-grid">
-            <!-- Dynamically populated stats cards -->
+          <div class="modal-metrics-empty">
+            Run the pipeline to see results
+          </div>
+          <div class="modal-metrics-grid" style="display: none;">
+            <!-- Dynamically populated stats cards from API response -->
           </div>
         </div>
 
@@ -854,16 +870,16 @@
         <!-- Export Actions & Academic Disclaimer -->
         <div class="modal-card__footer">
           <div class="modal-export-actions">
-            <button class="pill-btn pill-btn--primary pill-btn--small modal-export-geojson" data-magnetic>
+            <button class="pill-btn pill-btn--primary pill-btn--small modal-export-geojson" data-magnetic disabled aria-disabled="true">
               <span>EXPORT GEOJSON MASK</span>
               <span aria-hidden="true">&darr;</span>
             </button>
-            <button class="pill-btn pill-btn--ghost pill-btn--small modal-export-report" data-magnetic>
+            <button class="pill-btn pill-btn--ghost pill-btn--small modal-export-report" data-magnetic disabled aria-disabled="true">
               <span>DOWNLOAD JSON REPORT</span>
               <span aria-hidden="true">&darr;</span>
             </button>
           </div>
-          <span class="modal-card__badge">[SYNTHETIC DEMO DATA // ACADEMIC RESEARCH STUDY]</span>
+          <span class="modal-card__badge modal-disclaimer-text">[HEATMAP SHOWS MODEL INFLUENCE, NOT PROOF. DETECTED CHANGE IS NOT AUTOMATICALLY DAMAGE.]</span>
         </div>
       </div>
     </div>

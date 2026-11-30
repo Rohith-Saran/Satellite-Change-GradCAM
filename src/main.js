@@ -11,6 +11,7 @@ import { Carousel } from './components/Carousel.js';
 import { SoundToggle } from './components/SoundToggle.js';
 import { initSmoothScroll } from './utils/smoothScroll.js';
 import { prefersReducedMotion } from './utils/device.js';
+import { getHealth, getMetrics } from './api.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -52,12 +53,16 @@ class App {
     // 10. Email Inquiry Toast
     this.bindInquiryToast();
 
-    // 11. Preloader & Master Storytelling Scroll Choreography
+    // 11. Backend API Status Check & Performance Metrics
+    this.initApiHealthCheck();
+    this.initMetricsSection();
+
+    // 12. Preloader & Master Storytelling Scroll Choreography
     this.preloader = new Preloader(() => {
       this.onPreloaderComplete();
     });
 
-    // 12. Refresh ScrollTrigger after fonts and resources load
+    // 13. Refresh ScrollTrigger after fonts and resources load
     this.setupLoadRefresh();
   }
 
@@ -351,6 +356,90 @@ class App {
         toast.classList.remove('toast--active');
       }, 3200);
     });
+  }
+
+  /**
+   * Check backend API status on startup and update header chip
+   */
+  async initApiHealthCheck() {
+    const chip = document.getElementById('api-status-chip');
+    if (!chip) return;
+    const label = chip.querySelector('.api-status-label');
+
+    try {
+      const data = await getHealth();
+      chip.classList.remove('api-status-chip--waking', 'api-status-chip--error');
+      chip.classList.add('api-status-chip--online');
+      const modeText = data.mode === 'model' ? 'model mode' : 'baseline mode';
+      if (label) label.textContent = `API online (${modeText})`;
+      chip.setAttribute('title', `Status: ${data.status || 'ok'} | Device: ${data.device || 'cpu'} | Version: ${data.version || '1.0.0'}`);
+    } catch (err) {
+      chip.classList.remove('api-status-chip--waking', 'api-status-chip--online');
+      chip.classList.add('api-status-chip--error');
+      if (label) label.textContent = 'API offline';
+      chip.setAttribute('title', err.message || 'Could not connect to backend API');
+    }
+  }
+
+  /**
+   * Load model benchmarks from /api/metrics; displays '--' if not yet evaluated
+   */
+  async initMetricsSection() {
+    const precEl = document.getElementById('metric-precision');
+    const recallEl = document.getElementById('metric-recall');
+    const f1El = document.getElementById('metric-f1');
+    const iouEl = document.getElementById('metric-iou');
+    const noteEl = document.getElementById('metrics-dataset-note');
+
+    const subPrecEl = document.getElementById('metric-sub-precision');
+    const subRecallEl = document.getElementById('metric-sub-recall');
+    const subF1El = document.getElementById('metric-sub-f1');
+    const subIouEl = document.getElementById('metric-sub-iou');
+
+    try {
+      const data = await getMetrics();
+      const hasEvaluated = typeof data.precision === 'number' && typeof data.recall === 'number';
+
+      if (hasEvaluated) {
+        if (precEl) precEl.textContent = (data.precision * 100).toFixed(1) + '%';
+        if (recallEl) recallEl.textContent = (data.recall * 100).toFixed(1) + '%';
+        if (f1El) f1El.textContent = (data.f1 * 100).toFixed(1) + '%';
+        if (iouEl) iouEl.textContent = (data.iou * 100).toFixed(1) + '%';
+
+        const splitText = data.split ? `TEST SPLIT (${data.split.toUpperCase()})` : 'EVALUATED TEST SPLIT';
+        if (subPrecEl) subPrecEl.textContent = splitText;
+        if (subRecallEl) subRecallEl.textContent = splitText;
+        if (subF1El) subF1El.textContent = splitText;
+        if (subIouEl) subIouEl.textContent = splitText;
+
+        if (noteEl) {
+          noteEl.textContent = data.note || `VALIDATED DATASET: ${data.dataset || 'LEVIR-CD'} | SAMPLES: ${data.num_test_images || 'N/A'}`;
+        }
+      } else {
+        if (precEl) precEl.textContent = '--';
+        if (recallEl) recallEl.textContent = '--';
+        if (f1El) f1El.textContent = '--';
+        if (iouEl) iouEl.textContent = '--';
+
+        if (subPrecEl) subPrecEl.textContent = 'NO EVALUATION RUN YET';
+        if (subRecallEl) subRecallEl.textContent = 'NO EVALUATION RUN YET';
+        if (subF1El) subF1El.textContent = 'NO EVALUATION RUN YET';
+        if (subIouEl) subIouEl.textContent = 'NO EVALUATION RUN YET';
+
+        if (noteEl) {
+          noteEl.textContent = data.note || 'NOTICE: NO EVALUATION RUN YET. RUN scripts/evaluate.py TO POPULATE RESULTS.';
+        }
+      }
+    } catch {
+      if (precEl) precEl.textContent = '--';
+      if (recallEl) recallEl.textContent = '--';
+      if (f1El) f1El.textContent = '--';
+      if (iouEl) iouEl.textContent = '--';
+
+      if (noteEl) {
+        noteEl.textContent = 'NOTICE: CONNECTING TO BACKEND METRICS BENCHMARK...';
+      }
+    }
   }
 
   setupLoadRefresh() {
