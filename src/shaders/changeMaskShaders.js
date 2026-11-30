@@ -68,19 +68,9 @@ export const changeMaskFragmentShader = /* glsl */ `
     float heatVal = texture2D(uHeatmap, uv).r;
 
     // ==========================================
-    // Mode 0: Temporal Split Slider
+    // Mode 0: Temporal Split Base
     // ==========================================
-    float dividerDist = abs(uv.x - uSplit);
-    float dividerLineWidth = 0.0025;
-
-    float isAfter = smoothstep(uSplit - dividerLineWidth, uSplit + dividerLineWidth, uv.x);
-    vec3 splitBase = mix(colBefore.rgb, colAfter.rgb, isAfter);
-
-    // Glowing laser divider line
-    float dividerCore = 1.0 - smoothstep(0.0, dividerLineWidth, dividerDist);
-    float dividerGlow = exp(-dividerDist * 160.0) * (0.7 + 0.3 * sin(uTime * 3.5));
-    vec3 dividerColor = vec3(1.0) * dividerCore + uAccentColor * dividerGlow;
-    vec3 mode0Color = mix(splitBase, dividerColor, clamp(dividerCore + dividerGlow * 0.85, 0.0, 1.0));
+    vec3 mode0Color = colAfter.rgb;
 
     // ==========================================
     // Mode 1: Binary Change Mask Highlight
@@ -118,17 +108,38 @@ export const changeMaskFragmentShader = /* glsl */ `
     mode3Color = mix(mode3Color, maskFill, maskVal * 0.28);
 
     // ==========================================
+    // Interactive Temporal Split Wiper & Glowing Laser Divider
+    // Applies across ALL modes (Split, Change Mask, Heatmap, Hybrid Overlay)
+    // Left of uSplit reveals clean pre-disaster T1 baseline
+    // Right of uSplit reveals the active analysis mode
+    // ==========================================
+    float dividerDist = abs(uv.x - uSplit);
+    float dividerLineWidth = 0.0025;
+    float isAfter = smoothstep(uSplit - dividerLineWidth, uSplit + dividerLineWidth, uv.x);
+
+    // Glowing laser divider line
+    float dividerCore = 1.0 - smoothstep(0.0, dividerLineWidth, dividerDist);
+    float dividerGlow = exp(-dividerDist * 160.0) * (0.7 + 0.3 * sin(uTime * 3.5));
+    vec3 dividerColor = vec3(1.0) * dividerCore + uAccentColor * dividerGlow;
+    float dividerAlpha = clamp(dividerCore + dividerGlow * 0.85, 0.0, 1.0);
+
+    vec3 mode0Final = mix(mix(colBefore.rgb, mode0Color, isAfter), dividerColor, dividerAlpha);
+    vec3 mode1Final = mix(mix(colBefore.rgb, mode1Color, isAfter), dividerColor, dividerAlpha);
+    vec3 mode2Final = mix(mix(colBefore.rgb, mode2Color, isAfter), dividerColor, dividerAlpha);
+    vec3 mode3Final = mix(mix(colBefore.rgb, mode3Color, isAfter), dividerColor, dividerAlpha);
+
+    // ==========================================
     // Smooth Mode Crossfade
     // ==========================================
-    vec3 targetCol = mode0Color;
-    if (uMode > 0.5 && uMode < 1.5) targetCol = mode1Color;
-    else if (uMode >= 1.5 && uMode < 2.5) targetCol = mode2Color;
-    else if (uMode >= 2.5) targetCol = mode3Color;
+    vec3 targetCol = mode0Final;
+    if (uMode > 0.5 && uMode < 1.5) targetCol = mode1Final;
+    else if (uMode >= 1.5 && uMode < 2.5) targetCol = mode2Final;
+    else if (uMode >= 2.5) targetCol = mode3Final;
 
-    vec3 prevCol = mode0Color;
-    if (uPrevMode > 0.5 && uPrevMode < 1.5) prevCol = mode1Color;
-    else if (uPrevMode >= 1.5 && uPrevMode < 2.5) prevCol = mode2Color;
-    else if (uPrevMode >= 2.5) prevCol = mode3Color;
+    vec3 prevCol = mode0Final;
+    if (uPrevMode > 0.5 && uPrevMode < 1.5) prevCol = mode1Final;
+    else if (uPrevMode >= 1.5 && uPrevMode < 2.5) prevCol = mode2Final;
+    else if (uPrevMode >= 2.5) prevCol = mode3Final;
 
     vec3 finalColor = mix(prevCol, targetCol, clamp(uTransition, 0.0, 1.0));
 

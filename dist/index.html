@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Explainable Satellite Change Detection | College Mini Project</title>
+  <title>Explainable Satellite Change Detection | AI for Earth Observation</title>
   <meta name="description" content="An award-style immersive WebGL showcase for Explainable Satellite Change Detection in Disaster & Infrastructure Monitoring using deep Siamese neural networks and Grad-CAM interpretability." />
 
   <!-- Open Graph Meta Tags -->
-  <meta property="og:title" content="Explainable Satellite Change Detection | College Mini Project" />
+  <meta property="og:title" content="Explainable Satellite Change Detection | AI for Earth Observation" />
   <meta property="og:description" content="Bi-temporal satellite image change detection powered by deep Siamese neural networks and Grad-CAM interpretability." />
   <meta property="og:type" content="website" />
   <meta property="og:image" content="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 630' fill='%230c0d10'><rect width='1200' height='630'/><circle cx='600' cy='315' r='180' fill='%233b4cff'/><text x='600' y='330' font-family='sans-serif' font-size='42' font-weight='bold' fill='%23ffffff' text-anchor='middle'>SAT-CHANGE // EXPLAIN</text></svg>" />
@@ -24,11 +24,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
 
-  <script type="module" crossorigin src="/assets/index-Bhq3vpEC.js"></script>
+  <script type="module" crossorigin src="/assets/index-DfhQuY8g.js"></script>
   <link rel="modulepreload" crossorigin href="/assets/gsap-CWHrmnoq.js">
   <link rel="modulepreload" crossorigin href="/assets/three-emFYABcA.js">
   <link rel="modulepreload" crossorigin href="/assets/lenis-Jda8asus.js">
-  <link rel="stylesheet" crossorigin href="/assets/index-Bw4kmGMW.css">
+  <link rel="stylesheet" crossorigin href="/assets/index-DkawKzAV.css">
 </head>
 <body>
 
@@ -150,7 +150,7 @@
       <div class="menu-nav__item">
         <a href="#team" class="menu-nav__link">
           <span class="nav-index">07</span>
-          <span>Team</span>
+          <span>Architecture</span>
         </a>
       </div>
       <div class="menu-nav__item">
@@ -162,7 +162,7 @@
     </nav>
 
     <div class="menu-overlay__footer">
-      <span class="mono-readout">COLLEGE MINI PROJECT // ACADEMIC YEAR 2024-2025</span>
+      <span class="mono-readout">RESEARCH PLATFORM // v2.4</span>
       <span class="mono-readout">DEPARTMENT OF COMPUTER SCIENCE & ENGINEERING</span>
     </div>
   </div>
@@ -175,7 +175,7 @@
       <div class="section-inner" style="width: 100%;">
         <div class="hero-meta">
           <span class="micro-label">ORBITAL COMPUTER VISION LAB</span>
-          <span class="micro-label micro-label--accent">MINI PROJECT SHOWCASE // DEMO</span>
+          <span class="micro-label micro-label--accent">AI FOR EARTH OBSERVATION // PLATFORM</span>
         </div>
 
         <h1 class="title-giant hero-title">
@@ -533,39 +533,59 @@
 
         <div class="metrics-grid">
           <div class="metric-card">
-            <div>
+            <div class="metric-card__top">
               <span class="micro-label">PRIMARY METRIC</span>
-              <h3 class="title-medium" style="margin-top: 0.5rem;">Precision</h3>
+              <h3 class="title-medium" style="margin-top: 0.4rem;">Precision</h3>
             </div>
-            <div class="metric-card__value" id="metric-precision">--</div>
-            <div class="metric-card__sub" id="metric-sub-precision">NO EVALUATION RUN YET</div>
+            <p class="metric-card__def">
+              Measures how many detected damage zones are genuinely real disasters, filtering out false alarms from cloud shadows and sun glint.
+            </p>
+            <div class="metric-card__bottom">
+              <div class="metric-card__value" id="metric-precision">--</div>
+              <div class="metric-card__sub" id="metric-sub-precision">NO EVALUATION RUN YET</div>
+            </div>
           </div>
 
           <div class="metric-card">
-            <div>
+            <div class="metric-card__top">
               <span class="micro-label">SENSITIVITY</span>
-              <h3 class="title-medium" style="margin-top: 0.5rem;">Recall</h3>
+              <h3 class="title-medium" style="margin-top: 0.4rem;">Recall</h3>
             </div>
-            <div class="metric-card__value" id="metric-recall">--</div>
-            <div class="metric-card__sub" id="metric-sub-recall">NO EVALUATION RUN YET</div>
+            <p class="metric-card__def">
+              Measures what percentage of actual ground damage was successfully caught, ensuring no collapsed structure or flooded sector is missed.
+            </p>
+            <div class="metric-card__bottom">
+              <div class="metric-card__value" id="metric-recall">--</div>
+              <div class="metric-card__sub" id="metric-sub-recall">NO EVALUATION RUN YET</div>
+            </div>
           </div>
 
           <div class="metric-card">
-            <div>
+            <div class="metric-card__top">
               <span class="micro-label">HARMONIC MEAN</span>
-              <h3 class="title-medium" style="margin-top: 0.5rem;">F1-Score</h3>
+              <h3 class="title-medium" style="margin-top: 0.4rem;">F1-Score</h3>
             </div>
-            <div class="metric-card__value" id="metric-f1">--</div>
-            <div class="metric-card__sub" id="metric-sub-f1">NO EVALUATION RUN YET</div>
+            <p class="metric-card__def">
+              The harmonic balance between precision and recall, guaranteeing dependable detection even when damaged areas are rare.
+            </p>
+            <div class="metric-card__bottom">
+              <div class="metric-card__value" id="metric-f1">--</div>
+              <div class="metric-card__sub" id="metric-sub-f1">NO EVALUATION RUN YET</div>
+            </div>
           </div>
 
           <div class="metric-card">
-            <div>
+            <div class="metric-card__top">
               <span class="micro-label">SEGMENTATION OVERLAP</span>
-              <h3 class="title-medium" style="margin-top: 0.5rem;">Mean IoU</h3>
+              <h3 class="title-medium" style="margin-top: 0.4rem;">Mean IoU</h3>
             </div>
-            <div class="metric-card__value" id="metric-iou">--</div>
-            <div class="metric-card__sub" id="metric-sub-iou">NO EVALUATION RUN YET</div>
+            <p class="metric-card__def">
+              Intersection over Union measuring pixel-level boundary overlap between the neural segmentation mask and true ground damage.
+            </p>
+            <div class="metric-card__bottom">
+              <div class="metric-card__value" id="metric-iou">--</div>
+              <div class="metric-card__sub" id="metric-sub-iou">NO EVALUATION RUN YET</div>
+            </div>
           </div>
         </div>
       </div>
@@ -648,37 +668,41 @@
       </div>
     </section>
 
-    <!-- SECTION 8: TEAM & GUIDE -->
+    <!-- SECTION 8: SYSTEM ARCHITECTURE & CORE STACK -->
     <section id="team" class="section team-section">
       <div class="section-inner">
         <div>
-          <span class="micro-label">PROJECT CREDITS</span>
-          <h2 class="title-large" style="margin-top: 0.5rem;">Team & Faculty Advisory</h2>
+          <span class="micro-label">TECHNICAL SPECIFICATIONS</span>
+          <h2 class="title-large" style="margin-top: 0.5rem;">System Architecture & Core Stack</h2>
         </div>
 
         <div class="team-grid">
           <div class="team-card">
-            <div class="team-card__role">PROJECT LEAD / ARCHITECT</div>
-            <div class="team-card__name">Student Researcher 01</div>
-            <div class="team-card__note">Computer Science & Engineering (Placeholder)</div>
+            <div class="team-card__role">DUAL-TEMPORAL ENCODER</div>
+            <div class="team-card__name">Siamese ResNet Backbone</div>
+            <p class="team-card__desc">Twin shared-weight convolutional feature extractors cross-correlate high-frequency spatial representations between pre- and post-disaster passes.</p>
+            <div class="team-card__note">WEIGHT SHARING // SPATIAL-TEMPORAL FUSION</div>
           </div>
 
           <div class="team-card">
-            <div class="team-card__role">DEEP LEARNING ENGINEER</div>
-            <div class="team-card__name">Student Researcher 02</div>
-            <div class="team-card__note">Siamese Network & Grad-CAM Pipelines (Placeholder)</div>
+            <div class="team-card__role">NEURAL EXPLAINABILITY</div>
+            <div class="team-card__name">Target-Layer Grad-CAM</div>
+            <p class="team-card__desc">Computes gradient activations of change classes flowing into bottleneck layers, generating interpretable heatmaps that verify neural decision boundaries.</p>
+            <div class="team-card__note">BACKPROPAGATION // GRADIENT INTERPRETABILITY</div>
           </div>
 
           <div class="team-card">
-            <div class="team-card__role">REMOTE SENSING ANALYST</div>
-            <div class="team-card__name">Student Researcher 03</div>
-            <div class="team-card__note">GIS & Bi-Temporal Data Alignment (Placeholder)</div>
+            <div class="team-card__role">SENSOR REGISTRATION</div>
+            <div class="team-card__name">Sub-Pixel ECC Alignment</div>
+            <p class="team-card__desc">Orbital parallax and atmospheric distortion alignment using Enhanced Correlation Coefficient (ECC) and ORB feature point co-registration.</p>
+            <div class="team-card__note">SUB-PIXEL HOMOGRAPHY // SENSOR CO-REGISTRATION</div>
           </div>
 
           <div class="team-card">
-            <div class="team-card__role">FACULTY ADVISOR & GUIDE</div>
-            <div class="team-card__name">Professor / Advisor Name</div>
-            <div class="team-card__note">Department of Computer Science (Placeholder)</div>
+            <div class="team-card__role">GEO-VECTORIZATION</div>
+            <div class="team-card__name">Automated GIS Export</div>
+            <p class="team-card__desc">Morphological noise suppression and topological contour tracing converting binary masks directly into standard OGC GeoJSON and GeoTIFF formats.</p>
+            <div class="team-card__note">WGS-84 VECTORS // EMERGENCY DISPATCH READY</div>
           </div>
         </div>
       </div>
@@ -701,7 +725,7 @@
             <div class="contact-col__label">INSTITUTION</div>
             <div class="contact-col__val">Department of Computer Science & Engineering</div>
             <div class="mono-readout" style="margin-top: 0.5rem;">
-              <a href="#" class="contact-col__link" target="_blank" rel="noopener">College Mini Project Series &rarr;</a>
+              <a href="#" class="contact-col__link" target="_blank" rel="noopener">Earth Observation Research Series &rarr;</a>
             </div>
           </div>
 
@@ -789,31 +813,41 @@
 
       <!-- Interactive Disaster Upload & Presets Dock -->
       <div class="modal-upload-dock">
-        <div class="modal-upload-row">
-          <!-- Preset Selector -->
-          <div class="modal-presets-group">
-            <span class="micro-label" style="font-size: 0.68rem; margin-bottom: 0.4rem;">QUICK TEST PRESETS:</span>
-            <div class="modal-presets-buttons">
-              <!-- Dynamically populated buttons for presets -->
-            </div>
+        <!-- Preset Selector -->
+        <div class="modal-presets-group">
+          <div class="modal-presets-header">
+            <span class="micro-label">QUICK TEST PRESETS:</span>
           </div>
+          <div class="modal-presets-buttons">
+            <!-- Dynamically populated buttons for presets -->
+          </div>
+        </div>
 
-          <!-- Dual Custom Upload Inputs -->
-          <div class="modal-upload-inputs">
-            <label class="modal-file-btn" for="modal-upload-t1">
-              <span class="upload-icon">↑</span>
-              <span class="upload-label" id="label-upload-t1">UPLOAD T1 (BEFORE)</span>
-              <input type="file" id="modal-upload-t1" accept=".png,.jpg,.jpeg,.tif,.tiff,image/png,image/jpeg,image/tiff" class="visually-hidden" />
-            </label>
+        <div class="modal-dock-divider" aria-hidden="true"></div>
 
-            <label class="modal-file-btn" for="modal-upload-t2">
-              <span class="upload-icon">↑</span>
-              <span class="upload-label" id="label-upload-t2">UPLOAD T2 (AFTER)</span>
-              <input type="file" id="modal-upload-t2" accept=".png,.jpg,.jpeg,.tif,.tiff,image/png,image/jpeg,image/tiff" class="visually-hidden" />
-            </label>
+        <!-- Dual Custom Upload Inputs & Run Pipeline -->
+        <div class="modal-custom-upload-section">
+          <div class="modal-upload-header">
+            <span class="micro-label">OR UPLOAD CUSTOM TILES (MAX 15 MB · PNG, JPG, TIFF):</span>
+          </div>
+          <div class="modal-upload-row">
+            <div class="modal-upload-inputs">
+              <label class="modal-file-btn" for="modal-upload-t1" id="file-btn-t1">
+                <span class="upload-icon">↑</span>
+                <span class="upload-label" id="label-upload-t1">UPLOAD T1 (BEFORE)</span>
+                <input type="file" id="modal-upload-t1" accept=".png,.jpg,.jpeg,.tif,.tiff,image/png,image/jpeg,image/tiff" class="visually-hidden" />
+              </label>
+
+              <label class="modal-file-btn" for="modal-upload-t2" id="file-btn-t2">
+                <span class="upload-icon">↑</span>
+                <span class="upload-label" id="label-upload-t2">UPLOAD T2 (AFTER)</span>
+                <input type="file" id="modal-upload-t2" accept=".png,.jpg,.jpeg,.tif,.tiff,image/png,image/jpeg,image/tiff" class="visually-hidden" />
+              </label>
+            </div>
 
             <button class="modal-run-analysis-btn" disabled aria-disabled="true">
-              <span>⚡ RUN PIPELINE</span>
+              <span class="run-btn-icon">⚡</span>
+              <span>RUN PIPELINE</span>
             </button>
           </div>
         </div>

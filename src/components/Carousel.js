@@ -380,6 +380,11 @@ export class Carousel {
     if (this.labelUploadT1) this.labelUploadT1.textContent = 'UPLOAD T1 (BEFORE)';
     if (this.labelUploadT2) this.labelUploadT2.textContent = 'UPLOAD T2 (AFTER)';
 
+    const fileBtnT1 = document.getElementById('file-btn-t1');
+    const fileBtnT2 = document.getElementById('file-btn-t2');
+    if (fileBtnT1) fileBtnT1.classList.remove('modal-file-btn--selected');
+    if (fileBtnT2) fileBtnT2.classList.remove('modal-file-btn--selected');
+
     // Load preset image URLs from API
     const t1Url = preset.t1_url || presetImageUrl(preset.id, 't1');
     const t2Url = preset.t2_url || presetImageUrl(preset.id, 't2');
@@ -555,6 +560,8 @@ export class Carousel {
 
         const name = file.name.length > 14 ? `${file.name.slice(0, 11)}..` : file.name;
         if (this.labelUploadT1) this.labelUploadT1.textContent = `✓ T1: ${name}`;
+        const fileBtnT1 = document.getElementById('file-btn-t1');
+        if (fileBtnT1) fileBtnT1.classList.add('modal-file-btn--selected');
 
         this.loadedImages.t1 = URL.createObjectURL(file);
         this.setViewMode(this.activeView);
@@ -584,6 +591,8 @@ export class Carousel {
 
         const name = file.name.length > 14 ? `${file.name.slice(0, 11)}..` : file.name;
         if (this.labelUploadT2) this.labelUploadT2.textContent = `✓ T2: ${name}`;
+        const fileBtnT2 = document.getElementById('file-btn-t2');
+        if (fileBtnT2) fileBtnT2.classList.add('modal-file-btn--selected');
 
         this.loadedImages.t2 = URL.createObjectURL(file);
         this.setViewMode(this.activeView);
