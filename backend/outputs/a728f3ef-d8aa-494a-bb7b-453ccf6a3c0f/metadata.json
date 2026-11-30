@@ -1,0 +1,33 @@
+{
+  "job_id": "a728f3ef-d8aa-494a-bb7b-453ccf6a3c0f",
+  "created_at": "2026-11-30T03:27:58.045489+00:00",
+  "mode": "baseline",
+  "heatmap_type": "difference_magnitude",
+  "image_size": {
+    "width": 256,
+    "height": 256
+  },
+  "stats": {
+    "changed_pixels": 2692,
+    "changed_percent": 4.11,
+    "num_regions": 1
+  },
+  "alignment": {
+    "applied": false,
+    "method": "none",
+    "warning": null
+  },
+  "timings_ms": {
+    "preprocess": 0.69,
+    "inference": 0.27,
+    "explain": 0.0,
+    "render": 3.01
+  },
+  "warnings": [],
+  "parameters": {
+    "threshold": 0.3,
+    "align": false,
+    "explain": true
+  },
+  "geo_meta": null
+}
