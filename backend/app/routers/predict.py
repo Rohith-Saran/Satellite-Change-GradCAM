@@ -12,7 +12,7 @@ from typing import List, Optional
 import cv2
 import numpy as np
 import torch
-from fastapi import APIRouter, File, Form, HTTPException, Request, Response, UploadFile
+from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Request, Response, UploadFile
 from PIL import Image
 
 from app.config import get_settings
@@ -51,6 +51,7 @@ def prune_old_jobs(outputs_dir: Path, max_jobs: int = 50) -> None:
 @router.post("/predict", response_model=PredictionResponse)
 async def predict(
     request: Request,
+    background_tasks: BackgroundTasks,
     t1: Optional[UploadFile] = File(None),
     t2: Optional[UploadFile] = File(None),
     preset_id: Optional[str] = Form(None),
@@ -77,8 +78,10 @@ async def predict(
     t1_bytes: bytes
     t2_bytes: bytes
     geo_meta = None
+    source: str
 
     if preset_id:
+        source = "preset"
         p1 = get_preset_image_path(preset_id, "t1")
         p2 = get_preset_image_path(preset_id, "t2")
         if not p1 or not p2:
@@ -89,6 +92,7 @@ async def predict(
         t1_bytes = p1.read_bytes()
         t2_bytes = p2.read_bytes()
     elif t1 is not None and t2 is not None:
+        source = "upload"
         # Check upload sizes
         t1_bytes = await t1.read()
         t2_bytes = await t2.read()
@@ -223,7 +227,7 @@ async def predict(
     # Prune old jobs (keep max 50)
     prune_old_jobs(settings.OUTPUTS_DIR, max_jobs=settings.MAX_SAVED_JOBS)
 
-    return PredictionResponse(
+    response = PredictionResponse(
         job_id=job_id,
         mode=mode_str,
         image_size=image_size,
@@ -236,6 +240,40 @@ async def predict(
         timings_ms=timings,
         warnings=warnings,
     )
+
+    if settings.db_enabled:
+        try:
+            from app.db.images import save_prediction_images
+
+            wanted_kinds = settings.save_kinds_list
+            kind_to_path = {
+                "t1": job_dir / "t1.png",
+                "t2": job_dir / "t2.png",
+                "mask": job_dir / "mask.png",
+                "heatmap": job_dir / "heatmap.png",
+                "overlay": job_dir / "overlay.png",
+            }
+            images_bytes = {
+                kind: path.read_bytes()
+                for kind, path in kind_to_path.items()
+                if kind in wanted_kinds and path.exists()
+            }
+            db_meta = {
+                "mode": mode_str,
+                "source": source,
+                "preset_id": preset_id,
+                "width": w,
+                "height": h,
+            }
+            background_tasks.add_task(save_prediction_images, job_id, images_bytes, db_meta)
+        except Exception as exc:
+            logger.warning(
+                "Failed to schedule DB image save for job %s (%s)",
+                job_id,
+                type(exc).__name__,
+            )
+
+    return response
 
 
 @router.get("/jobs/{job_id}", response_model=JobMetadata)

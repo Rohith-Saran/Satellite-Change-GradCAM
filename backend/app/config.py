@@ -1,19 +1,27 @@
 """Application configuration using Pydantic Settings."""
 
-import os
 from functools import lru_cache
 from pathlib import Path
-from typing import List, Union
+from typing import List, Optional, Set, Union
 
+from dotenv import load_dotenv
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_BACKEND_DIR = Path(__file__).resolve().parent.parent
+_ENV_FILE = _BACKEND_DIR / ".env"
+
+# Load backend/.env for local CLI scripts and uvicorn runs (does not override existing env vars)
+load_dotenv(_ENV_FILE, override=False)
+
+ALLOWED_SAVE_KINDS: Set[str] = {"t1", "t2", "mask", "heatmap", "overlay"}
 
 
 class Settings(BaseSettings):
     """Global configuration settings for the Explainable Satellite Change Detection API."""
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=str(_ENV_FILE),
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -60,6 +68,29 @@ class Settings(BaseSettings):
 
     # Device
     FORCE_CPU: bool = False
+
+    # Optional MySQL Prediction Image Persistence (disabled by default)
+    DB_ENABLED: str = "false"
+    DATABASE_URL: Optional[str] = None
+    SAVE_KINDS: str = "t2,mask,heatmap,overlay"
+    MAX_IMAGE_MB: float = 5.0
+    DB_SSL: str = "false"
+    DB_SSL_CA: Optional[str] = None
+
+    @property
+    def db_enabled(self) -> bool:
+        """Only the exact string 'true' enables database persistence."""
+        return self.DB_ENABLED == "true"
+
+    @property
+    def save_kinds_list(self) -> List[str]:
+        """Parses SAVE_KINDS into a validated, deduplicated list preserving order."""
+        kinds: List[str] = []
+        for raw in self.SAVE_KINDS.split(","):
+            kind = raw.strip().lower()
+            if kind in ALLOWED_SAVE_KINDS and kind not in kinds:
+                kinds.append(kind)
+        return kinds
 
     @property
     def device(self) -> str:

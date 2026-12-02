@@ -1,9 +1,13 @@
 """Pytest fixtures and configuration."""
 
 import io
+import os
 import sys
 from pathlib import Path
 from typing import Generator
+
+# Ensure tests default to DB_ENABLED=false even if backend/.env exists locally
+os.environ["DB_ENABLED"] = "false"
 
 import numpy as np
 import pytest

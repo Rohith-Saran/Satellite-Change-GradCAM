@@ -28,28 +28,33 @@ Accepts bi-temporal satellite imagery ($T_1$ baseline and $T_2$ post-event) and 
 
 ```
 backend/
-├── app/
-│   ├── main.py            # App factory, CORS, SlowAPI rate limiting, exception handlers
-│   ├── config.py          # Pydantic Settings and environment configuration
-│   ├── schemas.py         # Pydantic v2 request/response models
-│   ├── routers/
-│   │   ├── health.py      # GET /api/health
-│   │   ├── scenarios.py   # GET /api/scenarios, GET /api/presets, GET /api/presets/{id}/{t1|t2}
-│   │   ├── predict.py     # POST /api/predict, GET /api/jobs/{id}, GET /api/jobs/{id}/{type}.png
-│   │   ├── export.py      # GET /api/export/{id}/geojson, GET /api/export/{id}/report
-│   │   └── metrics.py     # GET /api/metrics
-│   └── services/
-│       ├── preprocess.py  # Image loading, validation, ORB/ECC alignment, normalization
-│       ├── baseline.py    # Classical differencing, Otsu threshold, morphological cleanup
-│       ├── model.py       # Siamese ResNet18 architecture and weights loader
-│       ├── gradcam.py     # Grad-CAM attention gradient backprop with Turbo colormap
-│       ├── render.py      # False-color colormaps, overlays, base64 data URIs
-│       ├── geo.py         # Mask contours -> simplified GeoJSON polygons
-│       └── presets.py     # Preset pairs and scenario metadata
-├── scripts/
-│   ├── make_presets.py    # Procedural satellite tile generator
-│   ├── evaluate.py        # Benchmark calculator (precision, recall, F1, IoU -> results/metrics.json)
-│   └── train.py           # Siamese model training with BCE + Dice loss
+│   ├── app/
+│   │   ├── main.py            # App factory, CORS, SlowAPI rate limiting, exception handlers
+│   │   ├── config.py          # Pydantic Settings and environment configuration
+│   │   ├── schemas.py         # Pydantic v2 request/response models
+│   │   ├── db/
+│   │   │   └── images.py      # Lazy SQLAlchemy 2.0 persistence for prediction_images
+│   │   ├── routers/
+│   │   │   ├── health.py      # GET /api/health
+│   │   │   ├── scenarios.py   # GET /api/scenarios, GET /api/presets, GET /api/presets/{id}/{t1|t2}
+│   │   │   ├── predict.py     # POST /api/predict, GET /api/jobs/{id}, GET /api/jobs/{id}/{type}.png
+│   │   │   ├── export.py      # GET /api/export/{id}/geojson, GET /api/export/{id}/report
+│   │   │   └── metrics.py     # GET /api/metrics
+│   │   └── services/
+│   │       ├── preprocess.py  # Image loading, validation, ORB/ECC alignment, normalization
+│   │       ├── baseline.py    # Classical differencing, Otsu threshold, morphological cleanup
+│   │       ├── model.py       # Siamese ResNet18 architecture and weights loader
+│   │       ├── gradcam.py     # Grad-CAM attention gradient backprop with Turbo colormap
+│   │       ├── render.py      # False-color colormaps, overlays, base64 data URIs
+│   │       ├── geo.py         # Mask contours -> simplified GeoJSON polygons
+│   │       └── presets.py     # Preset pairs and scenario metadata
+│   ├── scripts/
+│   │   ├── make_presets.py    # Procedural satellite tile generator
+│   │   ├── evaluate.py        # Benchmark calculator (precision, recall, F1, IoU -> results/metrics.json)
+│   │   ├── train.py           # Siamese model training with BCE + Dice loss
+│   │   ├── check_db.py        # CLI database health & prediction_images inspection
+│   │   ├── smoke_test.py      # End-to-end API + MySQL persistence verification
+│   │   └── export_saved_images.py # Export stored PNGs from MySQL to local folders
 ├── tests/                 # Complete pytest test suite
 ├── weights/               # weights/model.pt (optional)
 ├── results/               # results/metrics.json (written by evaluate.py)
@@ -239,4 +244,54 @@ Execute the automated test suite with pytest:
 ```bash
 pytest -q
 ```
-All 20 test cases verify health, presets, predictions, oversize/corrupted upload rejection, GeoJSON structure, disclaimers, and Grad-CAM tensor mechanics.
+All test cases verify health, presets, predictions, oversize/corrupted upload rejection, GeoJSON structure, disclaimers, Grad-CAM tensor mechanics, and optional SQLite/MySQL image persistence.
+
+---
+
+## Optional Local MySQL Image Storage
+
+By default, `DB_ENABLED` is `"false"` and the backend does **not** import SQLAlchemy or PyMySQL, open any DB connection, or store images in a database. You can optionally persist output PNGs from `POST /api/predict` into a local MySQL database (`prediction_images` table) asynchronously via FastAPI `BackgroundTasks` without altering any endpoint behavior, response body, status code, or timing.
+
+> **Production / Render Warning:** Keep `DB_ENABLED` unset or `false` on Render (and any public deployment), and **do NOT configure `DATABASE_URL` on Render**.
+>
+> **Privacy Note:** Do not enable `DB_ENABLED` on a public server without telling users, because it stores images.
+
+### Environment Variables (`backend/.env`)
+
+Create `backend/.env` locally (never commit `.env` to git):
+
+```env
+DB_ENABLED=true
+DATABASE_URL=mysql+pymysql://satellite_app:CHANGE_ME@127.0.0.1:3306/satellite_change
+SAVE_KINDS=t2,mask,heatmap,overlay
+MAX_IMAGE_MB=5
+DB_SSL=false
+# DB_SSL_CA=/path/to/ca.pem
+```
+
+- `DB_ENABLED`: Only the exact string `"true"` enables database persistence (default `"false"`).
+- `DATABASE_URL`: SQLAlchemy PyMySQL connection string for local MySQL (`satellite_change` database).
+- `SAVE_KINDS`: Comma-separated list of image kinds to store (`t1`, `t2`, `mask`, `heatmap`, `overlay`). Default: `t2,mask,heatmap,overlay`.
+- `MAX_IMAGE_MB`: Maximum PNG size in MB per image row; larger images are skipped (default `5`).
+- `DB_SSL` / `DB_SSL_CA`: Optional TLS configuration (`true` uses `DB_SSL_CA` or `certifi`).
+
+### Verification & Export CLI Scripts
+
+Run from `backend/`:
+
+1. **Check DB connection & inspect stored rows:**
+   ```bash
+   python scripts/check_db.py
+   ```
+2. **Run end-to-end API + DB smoke test** (requires `uvicorn app.main:app --port 8000` running):
+   ```bash
+   python scripts/smoke_test.py
+   # Optional override:
+   python scripts/smoke_test.py --base-url http://localhost:8000
+   ```
+3. **Export stored PNGs back to disk:**
+   ```bash
+   python scripts/export_saved_images.py --out ./saved_images
+   # Filter to a single job:
+   python scripts/export_saved_images.py --out ./saved_images --job <job_id>
+   ```

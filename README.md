@@ -85,6 +85,36 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 2. Build Command: `pip install -r requirements.txt`
 3. Start Command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
 4. *Note on Free Tier*: Free Render web services spin down after inactivity. The frontend client includes an automatic 90s timeout and a "Waking up server..." UI status chip to handle cold boots gracefully.
+5. **Important Render DB Warning:** Keep `DB_ENABLED` unset or `false` on Render, and **do NOT add `DATABASE_URL` on Render**.
+6. **Privacy Note:** Do not enable `DB_ENABLED` on a public server without telling users, because it stores images.
+
+### 4. Optional Local MySQL Persistence (`backend/.env`)
+
+For local development only, you can optionally save `POST /api/predict` output PNGs (`t2`, `mask`, `heatmap`, `overlay`, or `t1`) into the local MySQL `satellite_change.prediction_images` table after the API response is sent:
+
+```env
+DB_ENABLED=true
+DATABASE_URL=mysql+pymysql://satellite_app:CHANGE_ME@127.0.0.1:3306/satellite_change
+SAVE_KINDS=t2,mask,heatmap,overlay
+MAX_IMAGE_MB=5
+```
+
+- `DB_ENABLED`: Only the string `"true"` activates persistence (default `"false"`).
+- `SAVE_KINDS`: Allowed values `t1,t2,mask,heatmap,overlay`.
+- `MAX_IMAGE_MB`: Per-image size cap in MB (default `5`).
+- `DB_SSL` / `DB_SSL_CA`: Optional TLS settings (`false` by default).
+
+Run the CLI verification scripts from `backend/`:
+```bash
+# Verify MySQL connectivity and inspect newest rows
+python scripts/check_db.py
+
+# End-to-end test against running local server (http://localhost:8000)
+python scripts/smoke_test.py
+
+# Export stored PNGs to disk
+python scripts/export_saved_images.py --out ./saved_images
+```
 
 ---
 
